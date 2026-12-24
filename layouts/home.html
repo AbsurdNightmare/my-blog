@@ -1,0 +1,52 @@
+{{ define "content" }}
+<article class="book-article home-article">
+  <header class="home-hero">
+    <h1>{{ .Site.Params.author }}</h1>
+    <p class="home-bio">{{ .Site.Params.authorDescription }} · 技术文章 · 经验之谈 · 自嘲随笔</p>
+    <p class="home-info">{{ .Site.Params.info }}</p>
+    <p class="home-links">
+      <a href="{{ "/about/" | relLangURL }}">关于我</a>
+      <a href="https://github.com/AbsurdNightmare" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="mailto:10245101421@stu.ecnu.edu.cn">Email</a>
+      <a href="{{ "index.xml" | relLangURL }}">RSS</a>
+    </p>
+  </header>
+
+  {{ $featured := where site.Pages "Params.featured" true }}
+  {{ with $featured }}
+  <section class="home-section">
+    <h2 class="home-h">推荐阅读 <span class="mono-en">featured</span></h2>
+    <div class="featured-list">
+      {{ range . }}
+      <a class="featured-card" href="{{ .RelPermalink }}">
+        <p class="featured-meta">{{ .Date.Format "2006-01-02" }}{{ with .Section }} · {{ . }}{{ end }}</p>
+        <h3>{{ .Title }}</h3>
+        {{ with .Params.summary }}<p class="featured-summary">{{ . }}</p>{{ end }}
+      </a>
+      {{ end }}
+    </div>
+  </section>
+  {{ end }}
+
+  {{ $recent := where site.RegularPages "Type" "in" site.Params.mainSections }}
+  <section class="home-section">
+    <h2 class="home-h">最近文章 <span class="mono-en">recent</span></h2>
+    {{ if $recent }}
+    <ul class="post-list">
+      {{ range first 12 $recent }}
+      <li class="post-item">
+        <time class="post-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+        <div class="post-body">
+          <a class="post-title" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{ with .Params.summary }}<p class="post-summary">{{ . }}</p>{{ end }}
+        </div>
+      </li>
+      {{ end }}
+    </ul>
+    {{ else }}
+    <p class="empty-hint">还没有文章。</p>
+    {{ end }}
+    <p class="more-link"><a href="{{ "/archives/" | relLangURL }}">全部文章 →</a></p>
+  </section>
+</article>
+{{ end }}

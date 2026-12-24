@@ -1,0 +1,20 @@
+{{- if .Site.Params.options.enableImgZooming }}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/medium-zoom/1.0.6/medium-zoom.min.js" integrity="sha512-N9IJRoc3LaP3NDoiGkcPa4gG94kapGpaA5Zq9/Dr04uf5TbLFU5q0o8AbRhLKUUlp8QFS2u7S+Yti0U7QtuZvQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const images = Array.from(document.querySelectorAll('.blog-content img'));
+      images.forEach(function (img) {
+        mediumZoom(img, { margin: 10, background: 'rgba(12, 8, 25, 0.78)' });
+      });
+    });
+  </script>
+{{- end }}
+{{- $app := resources.Get "js/app.js" }}
+{{- $book := resources.Get "js/book.js" }}
+{{- $slice := slice $app $book }}
+{{- if .Site.Params.options.showDarkMode }}
+  {{- $darkMode := resources.Get "js/darkmode.js" | js.Build (dict "params" (dict "darkModeTheme" site.Params.darkModeTheme)) }}
+  {{- $slice = $slice | append $darkMode }}
+{{- end }}
+{{- $js := $slice | resources.Concat "main.js" | minify | fingerprint "sha512" }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" crossorigin="anonymous" defer></script>

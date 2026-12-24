@@ -1,0 +1,18 @@
+{{ define "content" }}
+<article class="book-article list-article">
+  <header class="article-head">
+    <h1>{{ .Title }}</h1>
+    {{ with .Content }}<div class="list-desc">{{ . }}</div>{{ end }}
+  </header>
+  <div class="tag-cloud">
+    {{- $type := .Type }}
+    {{- range .Data.Terms.Alphabetical }}
+    {{- $name := .Name }}
+    {{- $count := .Count }}
+    {{- with site.GetPage (printf "/%s/%s" $type $name) }}
+    <a class="tag-chip" href="{{ .RelPermalink }}"><span class="tag-hash">#</span>{{ .Title }}<span class="tag-count">{{ $count }}</span></a>
+    {{- end }}
+    {{- end }}
+  </div>
+</article>
+{{ end }}

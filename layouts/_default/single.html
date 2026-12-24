@@ -1,0 +1,6 @@
+{{ define "content" }}
+{{ $pages := slice }}
+{{ if .Section }}{{ $pages = .CurrentSection.RegularPages }}{{ end }}
+{{ partial "book/article.html" (dict "page" . "pages" $pages) }}
+{{ end }}
+{{ define "toc" }}{{ partial "book/toc.html" . }}{{ end }}

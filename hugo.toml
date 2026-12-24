@@ -23,6 +23,7 @@ enableRobotsTXT = true
   avatarURL = 'images/avatar.png'
   favicon = 'images/favicon.png'
   mainSections = ['blog', 'art']
+  tagline = ['ECNU软院吊车尾', '抽象艺术爱好者 · 美食鉴赏大师']
 
   [params.options]
     showDarkMode = true
@@ -59,36 +60,36 @@ enableRobotsTXT = true
 [menu]
   [[menu.main]]
     identifier = 'blog'
-    name = '技术文章'
+    name = '技术文章 | blog'
     url = '/blog/'
     weight = 1
   [[menu.main]]
     identifier = 'art'
-    name = '经验之谈'
+    name = '经验之谈 | art'
     url = '/art/'
     weight = 2
   [[menu.main]]
     identifier = 'tags'
-    name = '标签'
+    name = '标签 | tags'
     url = '/tags/'
     weight = 3
   [[menu.main]]
     identifier = 'archives'
-    name = '归档'
+    name = '归档 | archive'
     url = '/archives/'
     weight = 4
   [[menu.main]]
     identifier = 'search'
-    name = '搜索'
+    name = '搜索 | search'
     url = '/search/'
     weight = 5
   [[menu.main]]
     identifier = 'guestbook'
-    name = '留言板'
+    name = '留言板 | guestbook'
     url = '/guestbook/'
     weight = 6
   [[menu.main]]
     identifier = 'about'
-    name = '关于'
+    name = '关于 | about'
     url = '/about/'
     weight = 7

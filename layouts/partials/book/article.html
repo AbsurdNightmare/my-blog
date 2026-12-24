@@ -1,0 +1,33 @@
+{{ $page := .page }}
+{{ $pages := .pages }}
+<article class="book-article">
+  <header class="article-head">
+    {{ if $page.Section }}<p class="article-kicker">{{ if eq $page.Section "art" }}art · 经验之谈{{ else if eq $page.Section "blog" }}blog · 技术文章{{ else }}{{ $page.Section }}{{ end }}</p>{{ end }}
+    <h1>{{ $page.Title }}</h1>
+    {{ partial "blog/meta.html" $page }}
+  </header>
+
+  <div class="blog-content">{{ $page.Content }}</div>
+
+  {{ partial "blog/series.html" $page }}
+
+  {{ if and (gt (len $pages) 1) (in $pages $page) }}
+  <nav class="article-pager">
+    {{ with $pages.Prev $page }}
+    <a class="prev" href="{{ .RelPermalink }}">
+      <span class="dir">← 上一篇</span>
+      <span class="ttl">{{ .Title }}</span>
+    </a>
+    {{ else }}<span></span>{{ end }}
+    {{ with $pages.Next $page }}
+    <a class="next" href="{{ .RelPermalink }}">
+      <span class="dir">下一篇 →</span>
+      <span class="ttl">{{ .Title }}</span>
+    </a>
+    {{ end }}
+  </nav>
+  {{ end }}
+
+  {{ partial "common/utteranc.html" $page }}
+  {{ partial "common/giscus.html" $page }}
+</article>

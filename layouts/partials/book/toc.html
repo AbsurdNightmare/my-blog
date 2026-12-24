@@ -1,0 +1,9 @@
+{{- $toc := .TableOfContents -}}
+{{- if strings.Contains (string $toc) "<a href" }}
+<aside class="book-toc">
+  <nav class="book-toc-content" aria-label="本页目录">
+    <p class="book-toc-title">目录 · toc</p>
+    {{ $toc }}
+  </nav>
+</aside>
+{{- end }}

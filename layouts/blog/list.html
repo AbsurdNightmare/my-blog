@@ -1,37 +1,3 @@
 {{ define "content" }}
-<div class="card-wrapper">
-  <div>
-    <div class="card-list">
-      {{ $paginator := .Paginate .RegularPages.ByDate }}
-      {{ range $paginator.Pages }}
-        <article>
-          <a href="{{ .RelPermalink }}">
-            <div class="card">
-                <div class="card-header">
-                  <div class="card-title">
-                    {{ .Params.title }}
-                  </div>
-                  <div class="card-date">
-                    {{ .Date.Format "2006-01-02" }}
-                  </div>
-                </div>
-
-                <p>{{ .Params.summary }}</p>
-            </div>
-          </a>
-        </article>
-      {{ end -}}
-    </div>
-    {{ if gt $paginator.TotalPages 1 }}
-    <div class="paginator">
-      {{ if $paginator.HasPrev }}
-      <a class="prev" href="{{ $paginator.Prev.URL }}">&larr;&nbsp;&nbsp;Pre Page</a>
-      {{ end }}
-      {{ if $paginator.HasNext }}
-      <a class="next" href="{{ $paginator.Next.URL }}">Next Page&nbsp;&nbsp;&rarr;</a>
-      {{ end }}
-    </div>
-    {{ end }}
-  </div>
-</div>
+{{ partial "book/list.html" . }}
 {{ end }}
