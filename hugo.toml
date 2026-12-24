@@ -21,7 +21,7 @@ enableRobotsTXT = true
   authorDescription = 'ECNU 大三 软件工程'
   info = '欢迎来到我的博客! 希望这里的内容可以对你的学习/生活带来帮助。'
   avatarURL = 'images/avatar.png'
-  favicon = 'images/avatar.png'
+  favicon = 'images/favicon.png'
   mainSections = ['blog', 'art']
 
   [params.options]
@@ -29,6 +29,22 @@ enableRobotsTXT = true
     enableImgZooming = true
     showMetaTags = true
     enableMultiLang = false
+
+  [params.guestbook]
+    title = '留言板'
+    description = '有什么想说的，都可以在下面留言，我看到都会回。'
+
+  [params.comments]
+    [params.comments.giscus]
+      # TODO: 在 GitHub 仓库开启 Discussions 后，把 category_id 补上并改 enable = true
+      enable = false
+      repo = 'AbsurdNightmare/my-blog'
+      repo_id = 'R_kgDOUeVm0w'
+      category = 'Announcements'
+      category_id = ''
+      mapping = 'pathname'
+      position = 'top'
+      lang = 'zh-CN'
 
   [[params.social]]
     name = 'GitHub'
@@ -62,7 +78,17 @@ enableRobotsTXT = true
     url = '/archives/'
     weight = 4
   [[menu.main]]
+    identifier = 'search'
+    name = '搜索'
+    url = '/search/'
+    weight = 5
+  [[menu.main]]
+    identifier = 'guestbook'
+    name = '留言板'
+    url = '/guestbook/'
+    weight = 6
+  [[menu.main]]
     identifier = 'about'
     name = '关于'
     url = '/about/'
-    weight = 5
+    weight = 7

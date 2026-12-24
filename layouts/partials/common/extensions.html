@@ -1,0 +1,19 @@
+{{- /* 项目级覆盖：手动 OpenGraph / Twitter Cards，保证 og:image 稳定输出 */ -}}
+{{- $ogTitle := "" -}}
+{{- if .IsHome }}{{ $ogTitle = .Site.Title }}{{ else }}{{ $ogTitle = printf "%s | %s" .Title .Site.Title }}{{ end -}}
+{{- $ogDesc := "" -}}
+{{- if .Description }}{{ $ogDesc = .Description }}{{ else if .IsPage }}{{ $ogDesc = .Summary | plainify | truncate 160 }}{{ else }}{{ $ogDesc = .Site.Params.info | truncate 160 }}{{ end -}}
+<meta property="og:site_name" content="{{ .Site.Title }}">
+<meta property="og:title" content="{{ $ogTitle }}">
+<meta property="og:description" content="{{ $ogDesc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="{{ "images/og-card.png" | absURL }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $ogTitle }}">
+<meta name="twitter:description" content="{{ $ogDesc }}">
+<meta name="twitter:image" content="{{ "images/og-card.png" | absURL }}">
+{{- template "partials/common/schema.html" . -}}
