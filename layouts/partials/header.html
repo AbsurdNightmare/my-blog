@@ -1,13 +1,12 @@
 <aside class="book-menu" id="book-menu">
   <nav class="book-menu-content" aria-label="站内导航">
     <a class="book-brand" href="{{ "/" | relLangURL }}">{{ .Site.Title }}</a>
-    {{- with .Site.Params.tagline }}
     <div class="book-tagline">
-      {{- range . }}
-      <p>{{ . }}</p>
+      <img class="tagline-avatar" src="{{ "images/avatar.png" | relURL }}" alt="avatar">
+      {{- with .Site.Params.tagline }}
+      <p>{{ delimit . "<br>" | safeHTML }}</p>
       {{- end }}
     </div>
-    {{- end }}
     <hr>
     <div class="book-nav">
       <ul>

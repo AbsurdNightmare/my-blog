@@ -2,7 +2,7 @@
 {{ $pages := .pages }}
 <article class="book-article">
   <header class="article-head">
-    {{ if $page.Section }}<p class="article-kicker">{{ if eq $page.Section "art" }}art · 经验之谈{{ else if eq $page.Section "blog" }}blog · 技术文章{{ else }}{{ $page.Section }}{{ end }}</p>{{ end }}
+    {{ if or (eq $page.Section "art") (eq $page.Section "blog") }}<p class="article-kicker">{{ if eq $page.Section "art" }}art · 经验之谈{{ else }}blog · 技术文章{{ end }}</p>{{ end }}
     <h1>{{ $page.Title }}</h1>
     {{ partial "blog/meta.html" $page }}
   </header>

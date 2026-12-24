@@ -18,12 +18,12 @@ enableRobotsTXT = true
 [params]
   brand = 'HOME'
   author = 'AbsurdNightmare'
-  authorDescription = 'ECNU 大三 软件工程'
+  authorDescription = 'ECNU 软工本科 · AI 产品 / 嵌入式 / Agent 开发'
   info = '欢迎来到我的博客! 希望这里的内容可以对你的学习/生活带来帮助。'
   avatarURL = 'images/avatar.png'
   favicon = 'images/avatar.png'
   mainSections = ['blog', 'art']
-  tagline = ['ECNU软院吊车尾', '抽象艺术爱好者 · 美食鉴赏大师']
+  tagline = ['来都来了', '休息一下吧']
 
   darkModeTheme = 'data-dark-mode'
 

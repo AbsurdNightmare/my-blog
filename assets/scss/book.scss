@@ -112,8 +112,20 @@ img { max-width: 100%; }
 }
 
 .book-tagline {
-  margin: 0.8rem 0 0;
-  p { margin: 0; font-size: 1.2rem; line-height: 1.75; color: var(--fg-muted); }
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin: 1.1rem 0 0;
+
+  .tagline-avatar {
+    flex-shrink: 0;
+    width: 3.8rem;
+    height: 3.8rem;
+    border-radius: 50%;
+    animation: tagline-spin 6s linear infinite;
+  }
+
+  p { margin: 0; font-size: 1.3rem; line-height: 1.6; color: var(--fg-muted); }
 }
 
 .book-menu hr { border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
@@ -682,4 +694,24 @@ html[data-dark-mode] {
 
   .post-item { gap: 1.1rem; }
   .post-date { flex-basis: 5.6rem; }
+}
+// ---------- 侧栏头像顺时针旋转 ----------
+@keyframes tagline-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tagline-avatar { animation: none; }
+}
+
+// ---------- 关于页头像 ----------
+.blog-content img[alt="头像"] {
+  display: block;
+  width: 12rem;
+  height: 12rem;
+  margin: 1.6rem auto;
+  border-radius: 50%;
+  border: 3px solid var(--accent-soft);
+  box-shadow: var(--shadow);
 }
