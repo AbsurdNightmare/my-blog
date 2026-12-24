@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>低多边形海上灯塔小岛</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1730; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  canvas { display: block; }
+  #panel {
+    position: fixed; left: 20px; top: 20px; z-index: 10;
+    padding: 14px 18px; border-radius: 14px;
+    background: rgba(12, 24, 42, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    color: #eef6ff; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    pointer-events: none; user-select: none;
+  }
+  #panel h1 { font-size: 16px; font-weight: 600; letter-spacing: 1px; }
+  #panel p { font-size: 12px; margin-top: 6px; color: rgba(235, 245, 255, 0.78); line-height: 1.6; }
+  #toggle {
+    position: fixed; right: 20px; top: 20px; z-index: 10;
+    padding: 11px 20px; border-radius: 999px; cursor: pointer;
+    font-size: 14px; font-weight: 600; letter-spacing: 0.5px;
+    color: #fff; background: rgba(12, 24, 42, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+    transition: transform 0.18s ease, background 0.25s ease;
+  }
+  #toggle:hover { transform: translateY(-2px); background: rgba(30, 52, 84, 0.78); }
+  #toggle:active { transform: translateY(0); }
+  #hint {
+    position: fixed; left: 20px; bottom: 18px; z-index: 10;
+    font-size: 12px; color: rgba(240, 248, 255, 0.75);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    pointer-events: none; user-select: none;
+  }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>海上灯塔小岛</h1>
+  <p>低多边形场景 · 当前：<span id="state">白天</span></p>
+</div>
+<button id="toggle">切换至夜晚</button>
+<div id="hint">左键拖动旋转 · 滚轮缩放 · 右键平移</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============================================================
+// 基础初始化
+// ============================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xbcdce9, 0.0038);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 700);
+camera.position.set(62, 36, 68);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(3, 7.5, 2);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 22;
+controls.maxDistance = 150;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.minPolarAngle = 0.15;
+controls.update();
+
+// 固定种子随机，保证每次打开布局一致
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20261224);
+const rr = (a, b) => a + (b - a) * rand();
+
+// ============================================================
+// 地形与海浪的数学定义（所有物体均据此落地）
+// ============================================================
+function islandRadius(theta) {
+  return 22 * (1
+    + 0.16 * Math.sin(3 * theta + 0.4)
+    + 0.10 * Math.cos(5 * theta - 1.0)
+    + 0.06 * Math.sin(8 * theta + 2.1));
+}
+
+function terrainHeight(x, z) {
+  const r = Math.hypot(x, z);
+  const th = Math.atan2(z, x);
+  const R = islandRadius(th);
+  const u = r / R;
+  if (u > 1.5) return -4.5;
+  let h;
+  if (u <= 1) {
+    h = 5.4 * (1 - u * u) - 0.6;
+  } else {
+    h = -0.6 - (u - 1) * 8.0;
+  }
+  const plateauMask = THREE.MathUtils.smoothstep(u, 0.10, 0.34);
+  const n = (Math.sin(x * 0.33) * Math.cos(z * 0.29) * 0.42
+           + Math.sin(x * 0.68 + z * 0.51) * 0.16) * plateauMask;
+  h += n;
+  // 灯塔所在的小山顶保持平坦
+  const flat = 1 - THREE.MathUtils.smoothstep(u, 0.22, 0.34);
+  h = THREE.MathUtils.lerp(h, 4.85, flat * 0.88);
+  return h;
+}
+
+function footprintMaxHeight(cx, cz, halfW, halfD) {
+  let m = terrainHeight(cx, cz);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    m = Math.max(m, terrainHeight(cx + sx * halfW, cz + sz * halfD));
+  }
+  return m;
+}
+
+function waveHeight(x, z, t) {
+  return 0.30 * Math.sin(x * 0.16 + t * 1.15)
+       + 0.22 * Math.sin(z * 0.21 - t * 0.95)
+       + 0.15 * Math.sin((x + z) * 0.11 + t * 1.45)
+       + 0.09 * Math.cos((x - z) * 0.28 - t * 1.70);
+}
+
+// ============================================================
+// 天空、星空、太阳和月亮
+// ============================================================
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: {
+    topColor: { value: new THREE.Color(0x4ea3d8) },
+    bottomColor: { value: new THREE.Color(0xd4ecf3) }
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 topColor;
+    uniform vec3 bottomColor;
+    varying vec3 vWorldPos;
+    void main() {
+      float h = normalize(vWorldPos).y;
+      float f = pow(clamp(h, 0.0, 1.0), 0.62);
+      gl_FragColor = vec4(mix(bottomColor, topColor, f), 1.0);
+    }
+  `,
+  side: THREE.BackSide,
+  depthWrite: false
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 20), skyMat);
+scene.add(sky);
+
+function makeStarLayer(count, size, opacityBase) {
+  const positions = [];
+  for (let i = 0; i < count; i++) {
+    const theta = rand() * Math.PI * 2;
+    const phi = Math.acos(rr(0.04, 0.98));
+    const r = 340;
+    positions.push(r * Math.sin(phi) * Math.cos(theta),
+                   r * Math.cos(phi),
+                   r * Math.sin(phi) * Math.sin(theta));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xf4f8ff, size: size, sizeAttenuation: false,
+    transparent: true, opacity: 0, depthWrite: false, fog: false
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.userData.baseOpacity = opacityBase;
+  scene.add(pts);
+  return pts;
+}
+const starsSmall = makeStarLayer(700, 1.8, 0.95);
+const starsBig = makeStarLayer(160, 3.0, 1.0);
+
+const sunMesh = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(9, 1),
+  new THREE.MeshBasicMaterial({ color: 0xfff1b8, fog: false })
+);
+scene.add(sunMesh);
+
+const moonMesh = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(5.5, 1),
+  new THREE.MeshBasicMaterial({ color: 0xeaf2ff, fog: false })
+);
+scene.add(moonMesh);
+
+const moonGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(10, 16, 12),
+  new THREE.MeshBasicMaterial({ color: 0xa9c8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+);
+moonMesh.add(moonGlow);
+
+// ============================================================
+// 光照
+// ============================================================
+const hemiLight = new THREE.HemisphereLight(0xbfe4ff, 0x4a6b52, 0.95);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff2d6, 2.1);
+sunLight.position.set(62, 88, 42);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 1;
+sunLight.shadow.camera.far = 230;
+sunLight.shadow.camera.left = -48;
+sunLight.shadow.camera.right = 48;
+sunLight.shadow.camera.top = 48;
+sunLight.shadow.camera.bottom = -48;
+sunLight.shadow.bias = -0.0006;
+scene.add(sunLight);
+
+const moonLight = new THREE.DirectionalLight(0x93b6ff, 0.0);
+moonLight.position.set(-60, 75, -45);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(1024, 1024);
+moonLight.shadow.camera.near = 1;
+moonLight.shadow.camera.far = 220;
+moonLight.shadow.camera.left = -48;
+moonLight.shadow.camera.right = 48;
+moonLight.shadow.camera.top = 48;
+moonLight.shadow.camera.bottom = -48;
+moonLight.shadow.bias = -0.0008;
+scene.add(moonLight);
+
+// ============================================================
+// 起伏波浪海面
+// ============================================================
+const SEA_SIZE = 320, SEA_SEG = 108;
+const seaGeo = new THREE.PlaneGeometry(SEA_SIZE, SEA_SIZE, SEA_SEG, SEA_SEG);
+seaGeo.rotateX(-Math.PI / 2);
+const seaPos = seaGeo.attributes.position;
+const baseXZ = new Float32Array(seaPos.count * 2);
+for (let i = 0; i < seaPos.count; i++) {
+  baseXZ[i * 2] = seaPos.getX(i);
+  baseXZ[i * 2 + 1] = seaPos.getZ(i);
+}
+seaGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(seaPos.count * 3), 3));
+const seaMat = new THREE.MeshStandardMaterial({
+  vertexColors: true, flatShading: true, roughness: 0.42, metalness: 0.08
+});
+const sea = new THREE.Mesh(seaGeo, seaMat);
+sea.receiveShadow = true;
+scene.add(sea);
+
+const seaDeepDay = new THREE.Color(0x156b91);
+const seaCrestDay = new THREE.Color(0x5ac5d8);
+const seaDeepNight = new THREE.Color(0x061a35);
+const seaCrestNight = new THREE.Color(0x1b4c76);
+const seaTmp = new THREE.Color();
+
+function updateSea(t, dayMix) {
+  const col = seaGeo.attributes.color;
+  for (let i = 0; i < seaPos.count; i++) {
+    const x = baseXZ[i * 2], z = baseXZ[i * 2 + 1];
+    const h = waveHeight(x, z, t);
+    seaPos.setY(i, h);
+    const f = THREE.MathUtils.clamp((h + 0.76) / 1.52, 0, 1);
+    seaTmp.copy(seaDeepNight).lerp(seaCrestNight, f);
+    seaTmp.lerp(new THREE.Color().copy(seaDeepDay).lerp(seaCrestDay, f), dayMix);
+    col.setXYZ(i, seaTmp.r, seaTmp.g, seaTmp.b);
+  }
+  seaPos.needsUpdate = true;
+  col.needsUpdate = true;
+}
+
+// 海床（避免从任何角度看到水下空缺）
+const seabed = new THREE.Mesh(
+  new THREE.CircleGeometry(230, 40),
+  new THREE.MeshStandardMaterial({ color: 0x142b3a, roughness: 1, flatShading: true })
+);
+seabed.rotation.x = -Math.PI / 2;
+seabed.position.y = -4.6;
+seabed.receiveShadow = true;
+scene.add(seabed);
+
+// ============================================================
+// 不规则低多边形岛屿（逐三角形着色）
+// ============================================================
+function buildIsland() {
+  const rings = 15, segs = 64;
+  const verts = [], cols = [];
+  const ringsData = [];
+  for (let i = 0; i <= rings; i++) {
+    const u = 1.42 * Math.pow(i / rings, 1.12);
+    const ring = [];
+    for (let j = 0; j < segs; j++) {
+      const th = (j / segs) * Math.PI * 2;
+      const r = u * islandRadius(th);
+      const x = r * Math.cos(th), z = r * Math.sin(th);
+      ring.push(new THREE.Vector3(x, terrainHeight(x, z), z));
+    }
+    ringsData.push(ring);
+  }
+  const center = new THREE.Vector3(0, terrainHeight(0, 0), 0);
+
+  function colorFor(y, rj) {
+    let c;
+    if (y < -0.2) c = new THREE.Color(0x586966);
+    else if (y < 0.55) c = new THREE.Color(0xdcc58f);
+    else if (y < 2.35) c = new THREE.Color(0x6fa653);
+    else if (y < 4.0) c = new THREE.Color(0x588f4a);
+    else c = new THREE.Color(0x718862);
+    c.offsetHSL(0, 0, (rj - 0.5) * 0.06);
+    return c;
+  }
+  function pushTri(a, b, c) {
+    const y = (a.y + b.y + c.y) / 3;
+    const col = colorFor(y, rand());
+    verts.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    for (let k = 0; k < 3; k++) cols.push(col.r, col.g, col.b);
+  }
+  for (let j = 0; j < segs; j++) {
+    pushTri(center, ringsData[1][(j + 1) % segs], ringsData[1][j]);
+  }
+  for (let i = 1; i < rings; i++) {
+    const r0 = ringsData[i], r1 = ringsData[i + 1];
+    for (let j = 0; j < segs; j++) {
+      const j2 = (j + 1) % segs;
+      pushTri(r0[j], r0[j2], r1[j]);
+      pushTri(r0[j2], r1[j2], r1[j]);
+    }
+  }
+  // 垂直裙边延伸至海底
+  const outer = ringsData[rings];
+  for (let j = 0; j < segs; j++) {
+    const a = outer[j], b = outer[(j + 1) % segs];
+    const a2 = new THREE.Vector3(a.x, -4.6, a.z);
+    const b2 = new THREE.Vector3(b.x, -4.6, b.z);
+    pushTri(a, b, a2);
+    pushTri(b, b2, a2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    vertexColors: true, flatShading: true, roughness: 0.92
+  }));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+buildIsland();
+
+// ============================================================
+// 礁石
+// ============================================================
+function makeRock(x, z, sx, sy, sz) {
+  const geo = new THREE.IcosahedronGeometry(1, 0);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const f = rr(0.82, 1.16);
+    p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+  }
+  geo.computeVertexNormals();
+  const shade = rr(0.82, 1.06);
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0x667174).multiplyScalar(shade),
+    flatShading: true, roughness: 0.95
+  });
+  const rock = new THREE.Mesh(geo, mat);
+  rock.scale.set(sx, sy, sz);
+  rock.position.set(x, -0.35 + sy * 0.55, z);
+  rock.rotation.set(rr(-0.25, 0.25), rr(0, Math.PI * 2), rr(-0.25, 0.25));
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  scene.add(rock);
+}
+
+const PIER_ANGLE = 0.25;
+const pierDir = new THREE.Vector2(Math.cos(PIER_ANGLE), Math.sin(PIER_ANGLE));
+const pierPerp = new THREE.Vector2(-Math.sin(PIER_ANGLE), Math.cos(PIER_ANGLE));
+const boatPos = new THREE.Vector2(
+  pierDir.x * 36.5 + pierPerp.x * 6.2,
+  pierDir.y * 36.5 + pierPerp.y * 6.2
+);
+
+let rockCount = 0;
+for (let attempt = 0; attempt < 300 && rockCount < 16; attempt++) {
+  const th = rr(0, Math.PI * 2);
+  const k = rr(1.00, 1.46);
+  const r = islandRadius(th) * k;
+  const x = Math.cos(th) * r, z = Math.sin(th) * r;
+  // 避开栈桥与小船
+  const dp = x * pierPerp.x + z * pierPerp.y;
+  const da = x * pierDir.x + z * pierDir.y;
+  if (da > 14 && Math.abs(dp) < 4.0) continue;
+  if (Math.hypot(x - boatPos.x, z - boatPos.y) < 6.0) continue;
+  const s = rr(0.75, 2.1);
+  makeRock(x, z, s * rr(0.8, 1.4), s * rr(0.55, 0.95), s * rr(0.8, 1.35));
+  rockCount++;
+}
+// 岸边几块较大的礁石，增强不规则轮廓
+makeRock(-19, -13, 3.1, 1.7, 2.4);
+makeRock(14, -20, 2.5, 1.5, 2.2);
+makeRock(-22, 9, 2.7, 1.4, 2.0);
+
+// ============================================================
+// 灯塔（红白塔身 + 环形走廊 + 栏杆 + 玻璃灯室 + 旋转光束）
+// ============================================================
+const LH_X = -3.5, LH_Z = -2.5;
+const lighthouse = new THREE.Group();
+lighthouse.position.set(LH_X, terrainHeight(LH_X, LH_Z) - 0.15, LH_Z);
+scene.add(lighthouse);
+
+const matWhite = new THREE.MeshStandardMaterial({ color: 0xf4ede1, flatShading: true, roughness: 0.82 });
+const matRed = new THREE.MeshStandardMaterial({ color: 0xd6483b, flatShading: true, roughness: 0.78 });
+const matStone = new THREE.MeshStandardMaterial({ color: 0x8a8d86, flatShading: true, roughness: 0.95 });
+const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x35404a, flatShading: true, roughness: 0.55, metalness: 0.45 });
+
+function addShadow(obj) { obj.castShadow = true; obj.receiveShadow = true; return obj; }
+
+// 石砌基座（嵌入山体）
+const base = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.45, 1.7, 12), matStone));
+base.position.y = 0.15;
+lighthouse.add(base);
+const baseRing = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(2.75, 3.05, 0.28, 12), matWhite));
+baseRing.position.y = 1.12;
+lighthouse.add(baseRing);
+
+// 红白相间塔身：6 段，下粗上细
+const towerBottom = 1.26, segH = 2.05, segsCount = 6;
+for (let i = 0; i < segsCount; i++) {
+  const rBot = THREE.MathUtils.lerp(2.42, 1.58, i / segsCount);
+  const rTop = THREE.MathUtils.lerp(2.42, 1.58, (i + 1) / segsCount);
+  const seg = addShadow(new THREE.Mesh(
+    new THREE.CylinderGeometry(rTop, rBot, segH + 0.02, 12),
+    i % 2 === 0 ? matWhite : matRed
+  ));
+  seg.position.y = towerBottom + segH * (i + 0.5);
+  lighthouse.add(seg);
+}
+const towerTopY = towerBottom + segH * segsCount; // 13.56
+
+// 塔门（朝向栈桥）
+const doorGroup = new THREE.Group();
+doorGroup.position.set(Math.cos(PIER_ANGLE) * 2.35, towerBottom + 0.85, Math.sin(PIER_ANGLE) * 2.35);
+doorGroup.rotation.y = -PIER_ANGLE;
+const door = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.7, 0.24), new THREE.MeshStandardMaterial({ color: 0x6b442d, flatShading: true })));
+doorGroup.add(door);
+const doorArch = addShadow(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.18, 0.3), matStone));
+doorArch.position.y = 0.92;
+doorGroup.add(doorArch);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshStandardMaterial({ color: 0xe0b85a, metalness: 0.6, roughness: 0.4 }));
+knob.position.set(0.3, -0.05, 0.16);
+doorGroup.add(knob);
+lighthouse.add(doorGroup);
+
+// 塔身小窗
+const towerWinMat = new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xffae4c, emissiveIntensity: 0.1, flatShading: true });
+for (const wy of [5.2, 9.0]) {
+  for (const ang of [1.1, 3.6, 5.2]) {
+    const rad = THREE.MathUtils.lerp(2.42, 1.58, (wy - towerBottom) / (towerTopY - towerBottom)) + 0.02;
+    const wg = new THREE.Group();
+    wg.position.set(Math.cos(ang) * rad, wy, Math.sin(ang) * rad);
+    wg.rotation.y = -ang;
+    const frame = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.86, 0.16), matDarkMetal));
+    wg.add(frame);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.64, 0.18), towerWinMat);
+    wg.add(glass);
+    lighthouse.add(wg);
+  }
+}
+
+// 环形走廊平台与斜撑
+const galleryY = towerTopY + 0.18;
+const gallery = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(2.78, 2.54, 0.36, 16), matDarkMetal));
+gallery.position.y = galleryY;
+lighthouse.add(gallery);
+const galleryTrim = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(2.82, 2.82, 0.10, 16), matWhite));
+galleryTrim.position.y = galleryY + 0.20;
+lighthouse.add(galleryTrim);
+for (let i = 0; i < 10; i++) {
+  const a = (i / 10) * Math.PI * 2;
+  const brace = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.16), matDarkMetal));
+  brace.position.set(Math.cos(a) * 2.05, galleryY - 0.65, Math.sin(a) * 2.05);
+  brace.rotation.z = -Math.cos(a) * 0.48;
+  brace.rotation.x = Math.sin(a) * 0.48;
+  lighthouse.add(brace);
+}
+
+// 栏杆（立柱 + 上下两道环形扶手）
+const railRadius = 2.58;
+for (let i = 0; i < 18; i++) {
+  const a = (i / 18) * Math.PI * 2;
+  const post = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.96, 6), matDarkMetal));
+  post.position.set(Math.cos(a) * railRadius, galleryY + 0.68, Math.sin(a) * railRadius);
+  lighthouse.add(post);
+}
+for (const ry of [galleryY + 0.56, galleryY + 1.14]) {
+  const ring = addShadow(new THREE.Mesh(new THREE.TorusGeometry(railRadius, 0.055, 5, 28), matDarkMetal));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = ry;
+  lighthouse.add(ring);
+}
+
+// 灯室底座与玻璃罩
+const lanternBaseY = galleryY + 0.36;
+const lanternBase = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.62, 0.34, 12), matRed));
+lanternBase.position.y = lanternBaseY + 0.17;
+lighthouse.add(lanternBase);
+const lanternY = lanternBaseY + 0.34;
+const lanternH = 2.25;
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xd6f0ff, transparent: true, opacity: 0.26,
+  roughness: 0.08, metalness: 0.05, side: THREE.DoubleSide, depthWrite: false
+});
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.36, 1.36, lanternH, 12, 1, true), glassMat);
+glass.position.y = lanternY + lanternH / 2;
+lighthouse.add(glass);
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2;
+  const bar = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, lanternH, 5), matDarkMetal));
+  bar.position.set(Math.cos(a) * 1.36, lanternY + lanternH / 2, Math.sin(a) * 1.36);
+  lighthouse.add(bar);
+}
+const lanternTopRing = addShadow(new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.07, 5, 16), matDarkMetal));
+lanternTopRing.rotation.x = Math.PI / 2;
+lanternTopRing.position.y = lanternY + lanternH;
+lighthouse.add(lanternTopRing);
+
+// 灯芯与光晕
+const lampY = lanternY + lanternH * 0.5;
+const lampCore = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(0.56, 1),
+  new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+);
+lampCore.position.y = lampY;
+lighthouse.add(lampCore);
+const lampPedestal = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.75, 8), matDarkMetal));
+lampPedestal.position.y = lampY - 0.9;
+lighthouse.add(lampPedestal);
+const lampGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(1.35, 14, 10),
+  new THREE.MeshBasicMaterial({ color: 0xffdd88, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+lampGlow.position.y = lampY;
+lighthouse.add(lampGlow);
+
+// 红色锥形塔顶 + 顶球 + 避雷针
+const roofY = lanternY + lanternH;
+const roof = addShadow(new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.45, 12), matRed));
+roof.position.y = roofY + 0.72;
+lighthouse.add(roof);
+const finial = addShadow(new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8c25c, metalness: 0.6, roughness: 0.35, flatShading: true })));
+finial.position.y = roofY + 1.55;
+lighthouse.add(finial);
+const rod = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 5), matDarkMetal));
+rod.position.y = roofY + 2.12;
+lighthouse.add(rod);
+
+// 旋转光束 + 聚光灯
+const beamPivot = new THREE.Group();
+beamPivot.position.y = lampY;
+lighthouse.add(beamPivot);
+
+const beamMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uColor: { value: new THREE.Color(0xffe9a8) },
+    uOpacity: { value: 0.24 }
+  },
+  vertexShader: `
+    varying float vT;
+    void main() {
+      vT = uv.y;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    varying float vT;
+    void main() {
+      float fade = pow(clamp(vT, 0.0, 1.0), 1.7) * (1.0 - 0.25 * smoothstep(0.88, 1.0, vT));
+      gl_FragColor = vec4(uColor, fade * uOpacity);
+    }
+  `,
+  transparent: true, blending: THREE.AdditiveBlending,
+  depthWrite: false, side: THREE.DoubleSide, fog: false
+});
+for (const ang of [0, Math.PI]) {
+  // radiusTop 在近端，radiusBottom 在远端；旋转 +90 度后沿 +X 射出
+  const beamGeo = new THREE.CylinderGeometry(0.35, 6.0, 48, 18, 1, true);
+  beamGeo.rotateZ(Math.PI / 2);
+  beamGeo.translate(24, 0, 0);
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.rotation.y = ang;
+  beamPivot.add(beam);
+}
+const beamSpot = new THREE.SpotLight(0xffe5a8, 0, 110, 0.24, 0.65, 1.2);
+beamSpot.position.set(0, 0, 0);
+const beamTarget = new THREE.Object3D();
+beamTarget.position.set(45, -6, 0);
+beamPivot.add(beamTarget);
+beamSpot.target = beamTarget;
+beamPivot.add(beamSpot);
+
+const lanternPoint = new THREE.PointLight(0xffd892, 2.0, 55, 1.5);
+lanternPoint.position.set(0, lampY, 0);
+lighthouse.add(lanternPoint);
+
+// ============================================================
+// 亮窗小木屋
+// ============================================================
+const CABIN_X = 8.5, CABIN_Z = 5.2;
+const cabinGround = footprintMaxHeight(CABIN_X, CABIN_Z, 2.4, 2.0) + 0.10;
+const cabin = new THREE.Group();
+cabin.position.set(CABIN_X, cabinGround, CABIN_Z);
+cabin.rotation.y = -0.45;
+scene.add(cabin);
+
+// 石质地基，深埋入山坡保证不悬空
+const cabinBase = addShadow(new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.2, 4.0), matStone));
+cabinBase.position.y = -1.6;
+cabin.add(cabinBase);
+
+const woodMat = new THREE.MeshStandardMaterial({ color: 0xa9764c, flatShading: true, roughness: 0.9 });
+const woodDark = new THREE.MeshStandardMaterial({ color: 0x6f482e, flatShading: true, roughness: 0.9 });
+const roofMat = new THREE.MeshStandardMaterial({ color: 0x8d3e35, flatShading: true, roughness: 0.85 });
+
+const walls = addShadow(new THREE.Mesh(new THREE.BoxGeometry(4.3, 2.6, 3.5), woodMat));
+walls.position.y = 1.3;
+cabin.add(walls);
+// 原木横条装饰
+for (let i = 0; i < 5; i++) {
+  const strip = addShadow(new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.08, 3.56), woodDark));
+  strip.position.y = 0.35 + i * 0.5;
+  cabin.add(strip);
+}
+// 人字形双坡屋顶
+const slopeAngle = Math.atan2(1.35, 1.85);
+const slopeLen = Math.hypot(1.35, 1.85) + 0.25;
+for (const s of [-1, 1]) {
+  const panel = addShadow(new THREE.Mesh(new THREE.BoxGeometry(4.75, 0.20, slopeLen), roofMat));
+  panel.position.set(0, 2.6 + 1.35 / 2, s * 1.85 / 2);
+  panel.rotation.x = s * slopeAngle;
+  cabin.add(panel);
+}
+// 两端三角形山墙
+function makeGable(xPos, sign) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-1.75, 2.6);
+  shape.lineTo(1.75, 2.6);
+  shape.lineTo(0, 3.95);
+  shape.closePath();
+  const geo = new THREE.ShapeGeometry(shape);
+  const mesh = new THREE.Mesh(geo, woodMat);
+  mesh.rotation.y = sign * Math.PI / 2;
+  mesh.position.x = xPos;
+  mesh.castShadow = true;
+  return mesh;
+}
+cabin.add(makeGable(2.15, 1), makeGable(-2.15, -1));
+
+// 烟囱
+const chimney = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.85, 0.62), matStone));
+chimney.position.set(1.35, 3.9, -0.75);
+cabin.add(chimney);
+const chimneyCap = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.16, 0.78), matDarkMetal));
+chimneyCap.position.set(1.35, 4.9, -0.75);
+cabin.add(chimneyCap);
+
+// 炊烟粒子
+const smokePuffs = [];
+for (let i = 0; i < 6; i++) {
+  const puff = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.24 + i * 0.045, 0),
+    new THREE.MeshStandardMaterial({ color: 0xd8dee4, transparent: true, opacity: 0.42, flatShading: true, depthWrite: false })
+  );
+  puff.position.set(1.35, 5.1 + i * 0.65, -0.75);
+  cabin.add(puff);
+  smokePuffs.push({ mesh: puff, offset: i / 6 });
+}
+
+// 木门与踏板
+const cabinDoor = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.7, 0.12), woodDark));
+cabinDoor.position.set(-0.7, 0.85, 1.78);
+cabin.add(cabinDoor);
+const doorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), new THREE.MeshStandardMaterial({ color: 0xe8be60, metalness: 0.5 }));
+doorKnob.position.set(-0.38, 0.85, 1.86);
+cabin.add(doorKnob);
+const step = addShadow(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.16, 0.6), matStone));
+step.position.set(-0.7, 0.08, 2.15);
+cabin.add(step);
+
+// 发光窗户
+const windowMat = new THREE.MeshStandardMaterial({
+  color: 0xffd78d, emissive: 0xffa93c, emissiveIntensity: 0.15,
+  roughness: 0.35, flatShading: true
+});
+function addWindow(x, y, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+  const frame = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.98, 0.14), woodDark));
+  g.add(frame);
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.74, 0.16), windowMat);
+  g.add(pane);
+  const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.18), woodDark);
+  const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.07, 0.18), woodDark);
+  g.add(crossV, crossH);
+  cabin.add(g);
+}
+addWindow(1.05, 1.5, 1.78, 0);
+addWindow(2.18, 1.5, 0.15, Math.PI / 2);
+addWindow(-2.18, 1.5, -0.15, -Math.PI / 2);
+
+const cabinLight = new THREE.PointLight(0xffb45e, 0.0, 18, 1.5);
+cabinLight.position.set(1.05, 1.5, 2.2);
+cabin.add(cabinLight);
+
+// ============================================================
+// 石板小路（灯塔 <-> 木屋）
+// ============================================================
+const pathStart = new THREE.Vector2(CABIN_X - 1.5, CABIN_Z - 1.0);
+const pathEnd = new THREE.Vector2(LH_X + 2.6, LH_Z + 1.8);
+for (let i = 0; i <= 13; i++) {
+  const f = i / 13;
+  const x = THREE.MathUtils.lerp(pathStart.x, pathEnd.x, f) + Math.sin(f * Math.PI) * 1.4;
+  const z = THREE.MathUtils.lerp(pathStart.y, pathEnd.y, f) - Math.sin(f * Math.PI) * 0.8;
+  const slab = addShadow(new THREE.Mesh(
+    new THREE.CylinderGeometry(rr(0.42, 0.58), rr(0.46, 0.62), 0.14, 6),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(0x9a9b8e).multiplyScalar(rr(0.88, 1.1)), flatShading: true, roughness: 0.95 })
+  ));
+  slab.position.set(x, terrainHeight(x, z) + 0.02, z);
+  slab.rotation.y = rr(0, Math.PI);
+  scene.add(slab);
+}
+
+// 篝火（木屋旁空地）
+const FIRE_X = 11.2, FIRE_Z = 8.0;
+const fireY = terrainHeight(FIRE_X, FIRE_Z);
+const camp = new THREE.Group();
+camp.position.set(FIRE_X, fireY, FIRE_Z);
+scene.add(camp);
+for (let i = 0; i < 8; i++) {
+  const a = (i / 8) * Math.PI * 2;
+  const stone = addShadow(new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), matStone));
+  stone.position.set(Math.cos(a) * 0.82, 0.12, Math.sin(a) * 0.82);
+  stone.scale.y = 0.7;
+  camp.add(stone);
+}
+for (let i = 0; i < 4; i++) {
+  const log = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 1.25, 6), woodDark));
+  log.position.y = 0.18;
+  log.rotation.z = Math.PI / 2 - 0.35;
+  log.rotation.y = (i / 4) * Math.PI;
+  camp.add(log);
+}
+const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a35, transparent: true, opacity: 0.9 });
+const flame = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.05, 6), flameMat);
+flame.position.y = 0.62;
+camp.add(flame);
+const flameInner = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.68, 5), new THREE.MeshBasicMaterial({ color: 0xffe07a }));
+flameInner.position.y = 0.48;
+camp.add(flameInner);
+const fireLight = new THREE.PointLight(0xff7e35, 0.0, 15, 1.5);
+fireLight.position.y = 0.9;
+camp.add(fireLight);
+
+// ============================================================
+// 带桩子的栈桥
+// ============================================================
+const pierStart = 20.8, pierEnd = 36.2, pierY = 1.50, pierWidth = 3.2;
+const pierLen = pierEnd - pierStart;
+const pierGroup = new THREE.Group();
+scene.add(pierGroup);
+
+function pierPoint(along, side = 0, y = pierY) {
+  return new THREE.Vector3(
+    pierDir.x * along + pierPerp.x * side,
+    y,
+    pierDir.y * along + pierPerp.y * side
+  );
+}
+const pierYaw = -PIER_ANGLE;
+const plankRot = -(PIER_ANGLE + Math.PI / 2);
+
+// 石砌桥台：与陆地自然衔接
+const abutment = addShadow(new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 2.4), matStone));
+abutment.position.copy(pierPoint(pierStart + 0.2, 0, pierY - 1.85));
+abutment.rotation.y = pierYaw;
+pierGroup.add(abutment);
+
+// 纵梁
+for (const side of [-1.28, 1.28]) {
+  const beam = addShadow(new THREE.Mesh(new THREE.BoxGeometry(pierLen, 0.28, 0.30), woodDark));
+  beam.position.copy(pierPoint((pierStart + pierEnd) / 2, side, pierY - 0.22));
+  beam.rotation.y = pierYaw;
+  pierGroup.add(beam);
+}
+// 横板
+for (let d = pierStart; d <= pierEnd; d += 0.88) {
+  const plank = addShadow(new THREE.Mesh(
+    new THREE.BoxGeometry(pierWidth, 0.16, 0.78),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(0xb48659).multiplyScalar(rr(0.88, 1.1)), flatShading: true, roughness: 0.9 })
+  ));
+  plank.position.copy(pierPoint(d, 0, pierY));
+  plank.rotation.y = plankRot;
+  pierGroup.add(plank);
+}
+// 木桩（兼作栏杆立柱，深入水下）
+const pileCount = 6;
+for (let i = 0; i <= pileCount; i++) {
+  const d = THREE.MathUtils.lerp(pierStart + 0.6, pierEnd - 0.2, i / pileCount);
+  for (const side of [-1.48, 1.48]) {
+    const pile = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 6.6, 6), woodDark));
+    pile.position.copy(pierPoint(d, side, pierY - 1.85));
+    pierGroup.add(pile);
+    const cap = addShadow(new THREE.Mesh(new THREE.SphereGeometry(0.20, 6, 5), woodDark));
+    cap.position.copy(pierPoint(d, side, pierY + 1.45));
+    pierGroup.add(cap);
+  }
+}
+// 两侧扶手横杆
+for (const side of [-1.48, 1.48]) {
+  const rail = addShadow(new THREE.Mesh(new THREE.BoxGeometry(pierLen - 0.8, 0.11, 0.11), woodMat));
+  rail.position.copy(pierPoint((pierStart + pierEnd) / 2, side, pierY + 1.08));
+  rail.rotation.y = pierYaw;
+  pierGroup.add(rail);
+  const rail2 = addShadow(new THREE.Mesh(new THREE.BoxGeometry(pierLen - 0.8, 0.08, 0.08), woodMat));
+  rail2.position.copy(pierPoint((pierStart + pierEnd) / 2, side, pierY + 0.58));
+  rail2.rotation.y = pierYaw;
+  pierGroup.add(rail2);
+}
+// 栈桥尽头灯柱
+const pierLamp = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.4, 6), matDarkMetal));
+pierLamp.position.copy(pierPoint(pierEnd - 0.25, 1.48, pierY + 2.45));
+pierGroup.add(pierLamp);
+const pierLampHead = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshStandardMaterial({ color: 0xffd88c, emissive: 0xffae4a, emissiveIntensity: 0.1 }));
+pierLampHead.position.copy(pierPoint(pierEnd - 0.25, 1.48, pierY + 3.75));
+pierGroup.add(pierLampHead);
+const pierLampLight = new THREE.PointLight(0xffc878, 0, 14, 1.5);
+pierLampLight.position.copy(pierPoint(pierEnd - 0.25, 1.48, pierY + 3.75));
+pierGroup.add(pierLampLight);
+
+// ============================================================
+// 随波浪起伏的小木船
+// ============================================================
+function buildBoat() {
+  const boat = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x9c623c, flatShading: true, roughness: 0.88, side: THREE.DoubleSide });
+  const innerMat = new THREE.MeshStandardMaterial({ color: 0x6b442c, flatShading: true, roughness: 0.92, side: THREE.DoubleSide });
+  const positions = [], cols = [];
+  const sections = [
+    { x: -2.65, w: 0.10, deck: 0.68, keel: 0.28 },
+    { x: -2.05, w: 0.78, deck: 0.48, keel: -0.30 },
+    { x: -1.00, w: 1.10, deck: 0.42, keel: -0.48 },
+    { x:  0.20, w: 1.12, deck: 0.42, keel: -0.48 },
+    { x:  1.35, w: 0.92, deck: 0.48, keel: -0.36 },
+    { x:  2.25, w: 0.45, deck: 0.62, keel: -0.05 },
+    { x:  2.85, w: 0.06, deck: 0.86, keel: 0.55 }
+  ];
+  const pts = sections.map(s => ({
+    L: new THREE.Vector3(s.x, s.deck, s.w),
+    BL: new THREE.Vector3(s.x, s.keel, s.w * 0.42),
+    BR: new THREE.Vector3(s.x, s.keel, -s.w * 0.42),
+    R: new THREE.Vector3(s.x, s.deck, -s.w)
+  }));
+  const cHull = new THREE.Color(0x9c623c), cInner = new THREE.Color(0x6b442c);
+  function tri(a, b, c, col) {
+    positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    for (let k = 0; k < 3; k++) cols.push(col.r, col.g, col.b);
+  }
+  function quad(a, b, c, d, col) { tri(a, b, c, col); tri(a, c, d, col); }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const A = pts[i], B = pts[i + 1];
+    quad(A.L, A.BL, B.BL, B.L, cHull);   // 左舷
+    quad(A.BL, A.BR, B.BR, B.BL, cHull); // 船底
+    quad(A.BR, A.R, B.R, B.BR, cHull);   // 右舷
+    quad(A.L, B.L, B.R, A.R, cInner);    // 甲板
+  }
+  const A = pts[0], B = pts[pts.length - 1];
+  tri(A.L, A.BL, A.BR, cInner); tri(A.L, A.BR, A.R, cInner);
+  tri(B.L, B.BR, B.BL, cInner); tri(B.L, B.R, B.BR, cInner);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  const hull = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88, side: THREE.DoubleSide }));
+  hull.castShadow = true; hull.receiveShadow = true;
+  boat.add(hull);
+
+  // 船舷上沿木条
+  for (const side of [-1, 1]) {
+    const rim = addShadow(new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.10, 0.12), woodDark));
+    rim.position.set(0.0, 0.52, side * 0.98);
+    boat.add(rim);
+  }
+  // 座板
+  for (const x of [-1.15, 0.85]) {
+    const bench = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 1.75), woodMat));
+    bench.position.set(x, 0.50, 0);
+    boat.add(bench);
+  }
+  // 桅杆与三角帆
+  const mast = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.10, 4.2, 6), woodDark));
+  mast.position.set(0.15, 2.45, 0);
+  boat.add(mast);
+  const sailShape = new THREE.BufferGeometry();
+  sailShape.setAttribute('position', new THREE.Float32BufferAttribute([
+    0.18, 1.05, 0.02,
+    0.18, 4.35, 0.02,
+    1.85, 1.20, 0.02
+  ], 3));
+  sailShape.computeVertexNormals();
+  const sail = new THREE.Mesh(sailShape, new THREE.MeshStandardMaterial({ color: 0xf7f1e2, flatShading: true, roughness: 0.85, side: THREE.DoubleSide }));
+  sail.castShadow = true;
+  boat.add(sail);
+  const flag = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([
+      0.15, 4.55, 0, -0.55, 4.38, 0, 0.15, 4.18, 0
+    ], 3)),
+    new THREE.MeshStandardMaterial({ color: 0xd6483b, side: THREE.DoubleSide, flatShading: true })
+  );
+  boat.add(flag);
+  return boat;
+}
+const boat = buildBoat();
+boat.position.set(boatPos.x, 0, boatPos.y);
+boat.rotation.y = -PIER_ANGLE + 0.55;
+scene.add(boat);
+
+// ============================================================
+// 至少 20 棵树（此处生成 36 棵，松树与阔叶树混合）
+// ============================================================
+const pathLine = new THREE.Line3(
+  new THREE.Vector3(pathStart.x, 0, pathStart.y),
+  new THREE.Vector3(pathEnd.x, 0, pathEnd.y)
+);
+const trees = [];
+const treePositions = [];
+function nearPath(x, z, limit) {
+  const p = new THREE.Vector3(x, 0, z);
+  return pathLine.closestPointToPoint(p, true, new THREE.Vector3()).distanceTo(p) < limit;
+}
+function nearPier(x, z, limit) {
+  const along = x * pierDir.x + z * pierDir.y;
+  const side = x * pierPerp.x + z * pierPerp.y;
+  return along > 15 && Math.abs(side) < limit;
+}
+
+function makePine(scale, dark) {
+  const g = new THREE.Group();
+  const trunk = addShadow(new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.22, 1.35, 6),
+    new THREE.MeshStandardMaterial({ color: 0x6d4a30, flatShading: true, roughness: 0.95 })
+  ));
+  trunk.position.y = 0.65;
+  g.add(trunk);
+  const colors = dark ? [0x2e623d, 0x357145, 0x3e7d4b] : [0x397446, 0x448552, 0x4f955b];
+  const layers = [
+    { r: 1.08, h: 1.55, y: 1.65 },
+    { r: 0.85, h: 1.45, y: 2.55 },
+    { r: 0.58, h: 1.30, y: 3.40 }
+  ];
+  layers.forEach((l, i) => {
+    const cone = addShadow(new THREE.Mesh(
+      new THREE.ConeGeometry(l.r, l.h, 7),
+      new THREE.MeshStandardMaterial({ color: colors[i], flatShading: true, roughness: 0.92 })
+    ));
+    cone.position.y = l.y;
+    cone.rotation.y = rr(0, Math.PI);
+    g.add(cone);
+  });
+  g.scale.setScalar(scale);
+  return g;
+}
+function makeBroadleaf(scale) {
+  const g = new THREE.Group();
+  const trunk = addShadow(new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.24, 1.7, 6),
+    new THREE.MeshStandardMaterial({ color: 0x775234, flatShading: true, roughness: 0.95 })
+  ));
+  trunk.position.y = 0.8;
+  g.add(trunk);
+  const crownMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(rr(0, 1) > 0.5 ? 0x5c9c4c : 0x6aa853), flatShading: true, roughness: 0.9 });
+  const crown1 = addShadow(new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 0), crownMat));
+  crown1.position.set(0, 2.45, 0);
+  crown1.scale.set(1.15, 0.92, 1.1);
+  g.add(crown1);
+  const crown2 = addShadow(new THREE.Mesh(new THREE.IcosahedronGeometry(0.78, 0), crownMat));
+  crown2.position.set(0.62, 2.05, 0.35);
+  g.add(crown2);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+for (let attempt = 0; attempt < 3000 && trees.length < 36; attempt++) {
+  const th = rr(0, Math.PI * 2);
+  const u = Math.sqrt(rr(0.03, 0.72));
+  const r = u * islandRadius(th);
+  const x = Math.cos(th) * r, z = Math.sin(th) * r;
+  const y = terrainHeight(x, z);
+  if (y < 0.85) continue;
+  if (Math.hypot(x - LH_X, z - LH_Z) < 5.8) continue;
+  if (Math.hypot(x - CABIN_X, z - CABIN_Z) < 4.6) continue;
+  if (Math.hypot(x - FIRE_X, z - FIRE_Z) < 2.8) continue;
+  if (nearPier(x, z, 3.6)) continue;
+  if (nearPath(x, z, 1.15)) continue;
+  let ok = true;
+  for (const p of treePositions) {
+    if (Math.hypot(x - p.x, z - p.z) < 2.25) { ok = false; break; }
+  }
+  if (!ok) continue;
+  const scale = rr(0.72, 1.22);
+  const tree = rand() < 0.74 ? makePine(scale, rand() < 0.5) : makeBroadleaf(scale);
+  tree.position.set(x, y - 0.18, z); // 树干略微埋入地面
+  tree.rotation.y = rr(0, Math.PI * 2);
+  scene.add(tree);
+  treePositions.push({ x, z });
+  trees.push(tree);
+}
+
+// ============================================================
+// 至少 5 只扇动翅膀盘旋的海鸥（此处生成 7 只）
+// ============================================================
+function makeGull() {
+  const gull = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xf7f9fb, flatShading: true, roughness: 0.8, side: THREE.DoubleSide });
+  const tip = new THREE.MeshStandardMaterial({ color: 0x4b5560, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
+  const beakMat = new THREE.MeshStandardMaterial({ color: 0xe9a23a, flatShading: true });
+
+  const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), white);
+  body.scale.set(1.9, 0.55, 0.58);
+  body.castShadow = true;
+  gull.add(body);
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.21, 0), white);
+  head.position.set(0.73, 0.09, 0);
+  gull.add(head);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.30, 5), beakMat);
+  beak.rotation.z = -Math.PI / 2;
+  beak.position.set(1.02, 0.06, 0);
+  gull.add(beak);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.48, 3), white);
+  tail.rotation.z = Math.PI / 2;
+  tail.scale.set(1, 1, 0.35);
+  tail.position.set(-0.88, 0.02, 0);
+  gull.add(tail);
+
+  // 翼面：带折角的低多边形薄片，绕 y=0 的枢轴扇动
+  function wing(side) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0.05, 0.10, side * 0.14);
+    const g = new THREE.BufferGeometry();
+    const s = side;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([
+      -0.32, 0, 0,   0.34, 0, 0,   0.10, 0.02, s * 1.05,
+      -0.32, 0, 0,   0.10, 0.02, s * 1.05,  -0.12, 0.0, s * 2.10,
+       0.34, 0, 0,   0.52, 0.0, s * 0.98,   0.10, 0.02, s * 1.05
+    ], 3));
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, white);
+    mesh.castShadow = true;
+    pivot.add(mesh);
+    const wingTip = new THREE.Mesh(
+      new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([
+        -0.12, 0, s * 1.65,  0.22, 0, s * 1.10,  -0.12, 0, s * 2.10
+      ], 3)), tip
+    );
+    wingTip.geometry.computeVertexNormals();
+    pivot.add(wingTip);
+    gull.add(pivot);
+    return pivot;
+  }
+  const left = wing(1), right = wing(-1);
+  return { group: gull, left, right };
+}
+
+const gulls = [];
+for (let i = 0; i < 7; i++) {
+  const g = makeGull();
+  const s = rr(0.85, 1.18);
+  g.group.scale.setScalar(s);
+  scene.add(g.group);
+  gulls.push({
+    ...g,
+    centerX: rr(-6, 6),
+    centerZ: rr(-6, 6),
+    radius: rr(16, 30),
+    height: rr(17.5, 25.5),
+    speed: rr(0.16, 0.28) * (rand() < 0.5 ? -1 : 1),
+    phase: rr(0, Math.PI * 2),
+    flapSpeed: rr(5.2, 7.4),
+    flapPhase: rr(0, Math.PI * 2)
+  });
+}
+
+// ============================================================
+// 昼夜切换与动画循环
+// ============================================================
+const DAY = {
+  skyTop: new THREE.Color(0x3f95d2),
+  skyBottom: new THREE.Color(0xd2eaf2),
+  fog: new THREE.Color(0xc2e0eb),
+  hemiSky: new THREE.Color(0xbfe4ff),
+  hemiGround: new THREE.Color(0x4a6b52)
+};
+const NIGHT = {
+  skyTop: new THREE.Color(0x050c22),
+  skyBottom: new THREE.Color(0x13274a),
+  fog: new THREE.Color(0x0d1d3a),
+  hemiSky: new THREE.Color(0x243c6b),
+  hemiGround: new THREE.Color(0x0b1426)
+};
+const tmpColor = new THREE.Color();
+
+let dayTarget = 1.0;
+let dayMix = 1.0;
+const toggleBtn = document.getElementById('toggle');
+const stateLabel = document.getElementById('state');
+toggleBtn.addEventListener('click', () => {
+  dayTarget = dayTarget > 0.5 ? 0.0 : 1.0;
+  const isDay = dayTarget > 0.5;
+  toggleBtn.textContent = isDay ? '切换至夜晚' : '切换至白天';
+  stateLabel.textContent = isDay ? '白天' : '夜晚';
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  const t = clock.elapsedTime;
+  // 平滑过渡（按实际时间指数插值，约 1.5~2 秒完成）
+  dayMix += (dayTarget - dayMix) * (1 - Math.exp(-dt * 2.2));
+  const night = 1 - dayMix;
+
+  // 天空、雾、日月
+  skyMat.uniforms.topColor.value.copy(NIGHT.skyTop).lerp(DAY.skyTop, dayMix);
+  skyMat.uniforms.bottomColor.value.copy(NIGHT.skyBottom).lerp(DAY.skyBottom, dayMix);
+  scene.fog.color.copy(NIGHT.fog).lerp(DAY.fog, dayMix);
+  scene.fog.density = THREE.MathUtils.lerp(0.0052, 0.0036, dayMix);
+  starsSmall.material.opacity = starsSmall.userData.baseOpacity * Math.pow(night, 1.2);
+  starsBig.material.opacity = starsBig.userData.baseOpacity * Math.pow(night, 1.2);
+  sunMesh.position.set(55, -40 + dayMix * 130, -170);
+  sunMesh.visible = dayMix > 0.03;
+  moonMesh.position.set(-145, -20 + night * 98, -165);
+  moonMesh.visible = night > 0.05;
+  moonGlow.material.opacity = 0.30 * night;
+
+  // 光照
+  hemiLight.color.copy(NIGHT.hemiSky).lerp(DAY.hemiSky, dayMix);
+  hemiLight.groundColor.copy(NIGHT.hemiGround).lerp(DAY.hemiGround, dayMix);
+  hemiLight.intensity = THREE.MathUtils.lerp(0.26, 0.95, dayMix);
+  sunLight.intensity = 2.15 * dayMix;
+  sunLight.castShadow = dayMix > 0.08;
+  moonLight.intensity = 0.48 * night;
+  moonLight.castShadow = night > 0.55;
+
+  // 海浪与波峰颜色
+  updateSea(t, dayMix);
+
+  // 灯塔旋转光束与灯光
+  beamPivot.rotation.y = t * 0.42;
+  beamMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.22, 0.04, dayMix);
+  beamSpot.intensity = 105 * night;
+  lanternPoint.intensity = THREE.MathUtils.lerp(10.0, 0.5, dayMix);
+  lampGlow.material.opacity = 0.42 * night;
+  lampCore.material.color.setRGB(
+    THREE.MathUtils.lerp(1.0, 1.0, night),
+    THREE.MathUtils.lerp(0.95, 0.93, night),
+    THREE.MathUtils.lerp(0.78, 0.65, night)
+  );
+  towerWinMat.emissiveIntensity = THREE.MathUtils.lerp(1.9, 0.10, dayMix);
+
+  // 木屋、篝火、栈桥灯
+  windowMat.emissiveIntensity = THREE.MathUtils.lerp(2.3, 0.12, dayMix);
+  cabinLight.intensity = 7.5 * night;
+  fireLight.intensity = 9.0 * night + 0.8;
+  flame.scale.set(1 + Math.sin(t * 9) * 0.08, 1 + Math.sin(t * 11 + 1) * 0.14, 1 + Math.cos(t * 8) * 0.08);
+  flameMat.opacity = THREE.MathUtils.lerp(0.55, 0.95, night);
+  pierLampHead.material.emissiveIntensity = THREE.MathUtils.lerp(2.2, 0.10, dayMix);
+  pierLampLight.intensity = 5.5 * night;
+
+  // 炊烟缓慢飘升
+  for (const p of smokePuffs) {
+    const cycle = (t * 0.11 + p.offset) % 1;
+    p.mesh.position.y = 5.0 + cycle * 3.6;
+    p.mesh.position.x = 1.35 + cycle * 1.1 + Math.sin(t * 0.8 + p.offset * 6) * 0.16;
+    p.mesh.position.z = -0.75 - cycle * 0.4;
+    p.mesh.scale.setScalar(0.75 + cycle * 0.9);
+    p.mesh.material.opacity = (1 - cycle) * 0.38;
+  }
+
+  // 小船随波浪起伏与摇摆
+  const bx = boat.position.x, bz = boat.position.z;
+  const bh = waveHeight(bx, bz, t);
+  boat.position.y = bh + 0.06;
+  const hx1 = waveHeight(bx - 0.7, bz, t), hx2 = waveHeight(bx + 0.7, bz, t);
+  const hz1 = waveHeight(bx, bz - 0.7, t), hz2 = waveHeight(bx, bz + 0.7, t);
+  boat.rotation.z = -(hx2 - hx1) / 1.4 * 0.65;
+  boat.rotation.x = (hz2 - hz1) / 1.4 * 0.65;
+  boat.rotation.y = -PIER_ANGLE + 0.55 + Math.sin(t * 0.45) * 0.06;
+
+  // 海鸥盘旋与扇翅
+  for (const g of gulls) {
+    const a = t * g.speed + g.phase;
+    const x = g.centerX + Math.cos(a) * g.radius;
+    const z = g.centerZ + Math.sin(a) * g.radius;
+    const y = g.height + Math.sin(t * 1.1 + g.phase) * 0.85;
+    g.group.position.set(x, y, z);
+    const tx = -Math.sin(a) * Math.sign(g.speed);
+    const tz = Math.cos(a) * Math.sign(g.speed);
+    g.group.rotation.y = Math.atan2(-tz, tx);
+    g.group.rotation.z = -Math.sign(g.speed) * 0.14 + Math.sin(t * 0.9 + g.phase) * 0.05;
+    const flap = Math.sin(t * g.flapSpeed + g.flapPhase) * 0.52;
+    g.left.rotation.x = -flap;
+    g.right.rotation.x = flap;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+});
+</script>
+</body>
+</html>

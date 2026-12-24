@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>低多边形灯塔小岛</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+button{position:fixed;top:18px;right:18px;padding:11px 20px;border:0;border-radius:30px;font-size:15px;cursor:pointer;background:#173a52;color:#fff;transition:background .6s,color .6s}
+button.night{background:#ffe3a3;color:#17243d}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<button id="btn">🌙 切换到夜晚</button>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const V = THREE.Vector3, PI = Math.PI, TAU = PI*2;
+const rnd = (a,b) => a + Math.random()*(b-a);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color();
+scene.fog = new THREE.Fog(0xffffff,70,140);
+const camera = new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);
+camera.position.set(29,19,39);
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,4,2);
+controls.enableDamping = true;
+controls.minDistance = 12;
+controls.maxDistance = 75;
+controls.maxPolarAngle = 1.48;
+
+const mats = {};
+const M = c => mats[c] ||= new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.9});
+function add(geo,mat,x=0,y=0,z=0,parent=scene){
+  const m = new THREE.Mesh(geo, typeof mat==='number'?M(mat):mat);
+  m.position.set(x,y,z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const cyl=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,s);
+
+// ---------- 岛屿 ----------
+const LH = {x:-4,z:-3}, HUT = {x:5,z:1};
+const shore = a => 14 + 1.6*Math.sin(3*a+1) + 1.1*Math.sin(5*a) + .6*Math.sin(9*a+2);
+function makeIsland(){
+  const prof=[[0,2],[.12,2],[.25,2],[.37,2],[.5,2],[.62,2],[.7,1.45],[.79,.75],[.84,.5],[.9,.25],[1,-.6],[1.1,-1.7],[1.2,-3.2]];
+  const S=48, pos=[], idx=[];
+  prof.forEach(([t,h],i)=>{
+    for(let j=0;j<S;j++){
+      const a=j/S*TAU, r=t*shore(a), x=Math.cos(a)*r, z=Math.sin(a)*r;
+      const flat = Math.hypot(x-LH.x,z-LH.z)<4.5 || Math.hypot(x-HUT.x,z-HUT.z)<4.5 || Math.abs(a-PI/2)<.3;
+      const jit = flat||i===0 ? 0 : (i<6 ? rnd(0,.45) : rnd(-.2,.2));
+      pos.push(x,h+jit,z);
+    }
+  });
+  for(let i=0;i<prof.length-1;i++) for(let j=0;j<S;j++){
+    const a=i*S+j, b=i*S+(j+1)%S, c=a+S, d=b+S;
+    idx.push(a,b,c, b,d,c);
+  }
+  let g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);
+  g=g.toNonIndexed();
+  const p=g.attributes.position, col=[], c=new THREE.Color();
+  for(let i=0;i<p.count;i+=3){
+    const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;
+    c.set(y>1.65?0x6fa84a : y>.85?0x8d8272 : y>-.3?0xe3c98a : 0x5d6b66);
+    c.offsetHSL(0,0,rnd(-.03,.03));
+    for(let k=0;k<3;k++) col.push(c.r,c.g,c.b);
+  }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.computeVertexNormals();
+  return add(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true}));
+}
+const island = makeIsland();
+const ray = new THREE.Raycaster();
+function ground(x,z){
+  ray.set(new V(x,30,z),new V(0,-1,0));
+  const hit=ray.intersectObject(island)[0];
+  return hit?hit.point.y:0;
+}
+
+// 礁石
+for(let i=0;i<38;i++){
+  const a=i/38*TAU+rnd(-.08,.08);
+  if(Math.abs(a-PI/2)<.5) continue;
+  const r=shore(a)*rnd(.98,i%5?1.15:1.5), s=rnd(.5,1.4);
+  const m=add(new THREE.DodecahedronGeometry(s,0),i%2?0x77736d:0x8b857b,Math.cos(a)*r,-.15,Math.sin(a)*r);
+  m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));
+  m.scale.y=rnd(.7,1.3);
+}
+
+// ---------- 灯塔 ----------
+const glow = [];   // 夜间发光材质
+function glowMat(base,emis,power){
+  const m=new THREE.MeshStandardMaterial({color:base,emissive:emis,emissiveIntensity:0,flatShading:true});
+  glow.push([m,power]); return m;
+}
+const windowMat = glowMat(0x39546b,0xffc45e,1.6);
+const tower=new THREE.Group(); tower.position.set(LH.x,0,LH.z); scene.add(tower);
+add(cyl(2.4,2.7,.8,12),0x8f8a80,0,2.3,0,tower);
+const rad=y=>2-(y-2.7)/9*.7;
+for(let i=0;i<6;i++){
+  const y=2.7+i*1.5;
+  add(cyl(rad(y+1.5),rad(y),1.5,14),i%2?0xf4f1ea:0xd63b32,0,y+.75,0,tower);
+}
+add(box(.9,1.5,.3),0x5a3825,0,3.45,rad(3.2)-.02,tower);
+[5.6,8,10.3].forEach(y=>add(box(.5,.65,.2),windowMat,0,y,rad(y)-.03,tower));
+add(cyl(2.25,1.6,.3,16),0x394249,0,11.85,0,tower);
+for(let i=0;i<16;i++){
+  const a=i/16*TAU;
+  add(cyl(.045,.045,.85,5),0x25292d,Math.cos(a)*2.05,12.42,Math.sin(a)*2.05,tower);
+}
+add(new THREE.TorusGeometry(2.05,.07,5,32),0x25292d,0,12.85,0,tower).rotation.x=PI/2;
+const glass=new THREE.MeshStandardMaterial({color:0xbfe8ff,transparent:true,opacity:.28,depthWrite:false,roughness:.1});
+add(cyl(1.15,1.15,1.7,8),glass,0,12.85,0,tower).castShadow=false;
+for(let i=0;i<8;i++){
+  const a=i/8*TAU;
+  add(cyl(.05,.05,1.7,4),0x25292d,Math.sin(a)*1.15,12.85,Math.cos(a)*1.15,tower);
+}
+add(new THREE.IcosahedronGeometry(.45,1),glowMat(0xfff0b0,0xffdd77,3),0,12.75,0,tower);
+add(cyl(.2,.3,.5),0x25292d,0,12.25,0,tower);
+add(new THREE.ConeGeometry(1.55,1.2,8),0xb52f29,0,14.3,0,tower);
+add(new THREE.SphereGeometry(.22,6,4),0x25292d,0,15,0,tower);
+
+// 旋转光束
+const beams=new THREE.Group(); beams.position.set(0,12.75,0); tower.add(beams);
+const beamMat=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false});
+for(const s of [1,-1]){
+  const g=new THREE.ConeGeometry(2.4,24,18,1,true);
+  g.translate(0,-12,0); g.rotateZ(s*PI/2);
+  beams.add(new THREE.Mesh(g,beamMat));
+}
+const spot=new THREE.SpotLight(0xffe6a0,0,70,.16,.5,1.3);
+spot.target.position.set(20,-8,0);
+beams.add(spot,spot.target);
+
+// ---------- 小木屋 ----------
+const hut=new THREE.Group(); hut.position.set(HUT.x,1.95,HUT.z); scene.add(hut);
+add(box(3.6,2.2,2.8),0x9a6a42,0,1.1,0,hut);
+for(let y=.4;y<2;y+=.45) add(box(3.66,.06,2.86),0x704a2e,0,y,0,hut);
+const shape=new THREE.Shape([new THREE.Vector2(-2.15,0),new THREE.Vector2(2.15,0),new THREE.Vector2(0,1.4)]);
+const roof=new THREE.ExtrudeGeometry(shape,{depth:3.3,bevelEnabled:false});
+roof.translate(0,0,-1.65);
+add(roof,0x8c3f35,0,2.2,0,hut);
+add(box(.45,1.2,.45),0x6d6a66,1.1,2.95,-.5,hut);
+add(box(.8,1.45,.12),0x4a2f1f,-.8,.75,1.44,hut);
+add(box(.9,.8,.12),windowMat,.75,1.2,1.44,hut);
+add(box(.08,.8,.15),0x4a2f1f,.75,1.2,1.45,hut);
+for(const x of [-1.82,1.82]) add(box(.12,.8,.9),windowMat,x,1.2,0,hut);
+const hutLight=new THREE.PointLight(0xffaa44,0,12);
+hutLight.position.set(.5,1.3,2.5); hut.add(hutLight);
+
+// ---------- 栈桥 ----------
+const z0=shore(PI/2)*.79;
+for(let i=0;i<18;i++) add(box(2,.18,.46),i%2?0x9b7650:0x8a6743,0,.8,z0+i*.5);
+for(let i=0;i<=4;i++) for(const x of [-1,1])
+  add(cyl(.14,.16,4.4),0x57402c,x,-.9,z0+.2+i*2.05);
+add(cyl(.06,.06,1.6),0x2b2b2b,-1,2,z0+8.4);
+add(new THREE.OctahedronGeometry(.25),glowMat(0xffe8b0,0xffb347,2.5),-1,2.95,z0+8.4);
+const pierLight=new THREE.PointLight(0xffb347,0,10);
+pierLight.position.set(-.8,2.9,z0+8.4); scene.add(pierLight);
+
+// ---------- 小船 ----------
+const boat=new THREE.Group(); scene.add(boat);
+const hs=new THREE.Shape();
+hs.moveTo(-.7,-1.5); hs.lineTo(.7,-1.5); hs.lineTo(.85,.3); hs.lineTo(0,1.8); hs.lineTo(-.85,.3);
+const hull=new THREE.ExtrudeGeometry(hs,{depth:.75,bevelEnabled:false});
+hull.rotateX(PI/2); hull.translate(0,.5,0);
+add(hull,0x2f6f9f,0,0,0,boat);
+add(box(1.1,.1,2),0xc99b66,0,.53,-.3,boat);
+add(box(1.2,.16,.35),0x7a5234,0,.66,-.8,boat);
+add(cyl(.06,.08,3),0x5a3d28,0,2,.2,boat);
+const sg=new THREE.BufferGeometry().setFromPoints([new V(0,3.4,.2),new V(0,1.1,.2),new V(0,1.1,-1.3)]);
+sg.computeVertexNormals();
+add(sg,new THREE.MeshStandardMaterial({color:0xfff4dc,side:THREE.DoubleSide,flatShading:true}),0,0,0,boat);
+
+// ---------- 树 ----------
+const trees=[];
+for(let i=0;i<4000&&trees.length<32;i++){
+  const a=rnd(0,TAU), r=Math.sqrt(Math.random())*shore(a)*.68, x=Math.cos(a)*r, z=Math.sin(a)*r;
+  if(Math.hypot(x-LH.x,z-LH.z)<4 || (Math.abs(x-HUT.x)<3 && z>-2 && z<7) || (Math.abs(x)<2 && z>1)) continue;
+  if(trees.some(t=>Math.hypot(x-t[0],z-t[1])<1.5)) continue;
+  trees.push([x,z]);
+  const t=new THREE.Group(), s=rnd(.7,1.15);
+  t.position.set(x,ground(x,z)-.08,z); t.scale.setScalar(s); scene.add(t);
+  add(cyl(.14,.2,.9,6),0x6b4a30,0,.45,0,t);
+  const c=[0x2f7a46,0x3f8f4a,0x25633f][trees.length%3];
+  add(new THREE.ConeGeometry(.9,1.5,7),c,0,1.45,0,t);
+  add(new THREE.ConeGeometry(.65,1.2,7),c,0,2.2,0,t);
+}
+
+// ---------- 海鸥 ----------
+const gulls=[];
+for(let i=0;i<7;i++){
+  const g=new THREE.Group(); scene.add(g);
+  add(new THREE.OctahedronGeometry(.25),0xffffff,0,0,0,g).scale.set(.8,.8,2.4);
+  add(new THREE.ConeGeometry(.08,.25,4),0xf2a62b,0,0,.7,g).rotation.x=PI/2;
+  const wings=[1,-1].map(s=>{
+    const w=new THREE.Group(); g.add(w);
+    const wg=new THREE.BufferGeometry().setFromPoints([new V(0,0,.25),new V(0,0,-.25),new V(s*1.3,0,-.25)]);
+    wg.computeVertexNormals();
+    add(wg,new THREE.MeshStandardMaterial({color:0xe6ebf0,side:THREE.DoubleSide,flatShading:true}),0,0,0,w);
+    return w;
+  });
+  gulls.push({g,wings,r:rnd(5,13),h:rnd(13.5,18),a:i/7*TAU,v:rnd(.25,.45)});
+}
+
+// ---------- 海面 ----------
+const wave=(x,z,t)=>.18*Math.sin(x*.55+t*1.3)+.11*Math.sin(z*.8+t*1.7)+.07*Math.sin((x+z)*1.1-t*2.1);
+const sea=new THREE.PlaneGeometry(300,300,150,150); sea.rotateX(-PI/2);
+const seaMat=new THREE.MeshStandardMaterial({color:0x2a93b5,flatShading:true,transparent:true,opacity:.9,roughness:.45,metalness:.15});
+add(sea,seaMat).castShadow=false;
+
+// ---------- 天空与灯光 ----------
+const hemi=new THREE.HemisphereLight(0xdff3ff,0x665544,1.3);
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:120});
+sun.shadow.bias=-.0005; sun.shadow.normalBias=.04;
+scene.add(hemi,sun);
+const orb=(r,c)=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),new THREE.MeshBasicMaterial({color:c,fog:false}));scene.add(m);return m};
+const sunBall=orb(5,0xfff0a8), moon=orb(3.5,0xe8efff);
+const sp=[];
+for(let i=0;i<1600;i++){
+  const v=new V().setFromSphericalCoords(220,Math.acos(rnd(.02,1)),rnd(0,TAU));
+  sp.push(v.x,v.y,v.z);
+}
+const starGeo=new THREE.BufferGeometry();
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+const starMat=new THREE.PointsMaterial({size:1.7,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});
+scene.add(new THREE.Points(starGeo,starMat));
+
+// ---------- 昼夜切换 ----------
+let target=0, prog=0;
+const btn=document.getElementById('btn');
+btn.onclick=()=>{
+  target=1-target;
+  btn.textContent=target?'☀️ 切换到白天':'🌙 切换到夜晚';
+  btn.classList.toggle('night',!!target);
+};
+const col=(a,b)=>[new THREE.Color(a),new THREE.Color(b)];
+const sky=col(0x9fd8f0,0x07102a), water=col(0x2a93b5,0x0b2b4d), sunC=col(0xfff1d6,0x8fabff), hemiC=col(0xdff3ff,0x42599a);
+const lerp=THREE.MathUtils.lerp;
+function setTime(n){
+  scene.background.lerpColors(...sky,n);
+  // 过渡中段加一点晚霞
+  scene.background.lerp(new THREE.Color(0xf08a5d),Math.sin(n*PI)*.55);
+  scene.fog.color.copy(scene.background);
+  seaMat.color.lerpColors(...water,n);
+  sun.color.lerpColors(...sunC,n);
+  sun.intensity=lerp(2.2,.55,n);
+  sun.position.set(lerp(25,-25,n),35,20);
+  hemi.color.lerpColors(...hemiC,n);
+  hemi.intensity=lerp(1.3,.45,n);
+  sunBall.position.set(-60,lerp(45,-20,n),-90);
+  moon.position.set(-45,lerp(-20,48,n),-90);
+  starMat.opacity=THREE.MathUtils.smoothstep(n,.45,1);
+  glow.forEach(([m,p])=>m.emissiveIntensity=p*n);
+  hutLight.intensity=18*n;
+  pierLight.intensity=14*n;
+  spot.intensity=900*n;
+  beamMat.opacity=.17*n;
+  beams.visible=n>.01;
+}
+
+// ---------- 动画 ----------
+const clock=new THREE.Clock();
+const sea_p=sea.attributes.position;
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
+  prog=THREE.MathUtils.clamp(prog+Math.sign(target-prog)*dt/2.5,0,1);
+  if(Math.abs(target-prog)<.02) prog=target;
+  setTime(THREE.MathUtils.smoothstep(prog,0,1));
+  for(let i=0;i<sea_p.count;i++) sea_p.setY(i,wave(sea_p.getX(i),sea_p.getZ(i),t));
+  sea_p.needsUpdate=true;
+
+  const bx=2.4, bz=z0+7;
+  boat.position.set(bx,wave(bx,bz,t),bz);
+  boat.rotation.x=-(wave(bx,bz+1.5,t)-wave(bx,bz-1.5,t))/3*.8;
+  boat.rotation.z=(wave(bx+.8,bz,t)-wave(bx-.8,bz,t))/1.6*.8;
+
+  beams.rotation.y=t*.7;
+  for(const b of gulls){
+    b.a+=b.v*dt;
+    b.g.position.set(LH.x+Math.cos(b.a)*b.r, b.h+Math.sin(t+b.r)*.5, LH.z+Math.sin(b.a)*b.r);
+    b.g.rotation.y=-b.a;
+    const f=Math.sin(t*7+b.r)*.55;
+    b.wings[0].rotation.z=f; b.wings[1].rotation.z=-f;
+  }
+  controls.update();
+  renderer.render(scene,camera);
+});
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
