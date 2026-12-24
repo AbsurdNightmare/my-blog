@@ -39,14 +39,13 @@ enableRobotsTXT = true
 
   [params.comments]
     [params.comments.giscus]
-      # TODO: 在 GitHub 仓库开启 Discussions 后，把 category_id 补上并改 enable = true
-      enable = false
+      enable = true
       repo = 'AbsurdNightmare/my-blog'
       repo_id = 'R_kgDOUeVm0w'
       category = 'Announcements'
-      category_id = ''
+      category_id = 'DIC_kwDOUeVm084DOPVk'
       mapping = 'pathname'
-      position = 'top'
+      position = 'bottom'
       lang = 'zh-CN'
 
   [[params.social]]

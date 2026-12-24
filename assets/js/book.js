@@ -27,3 +27,14 @@
   }, { rootMargin: '0px 0px -72% 0px', threshold: 0 });
   headings.forEach(function (h) { obs.observe(h); });
 })();
+// ---- giscus 评论区主题与网站明暗切换实时同步 ----
+(function () {
+  if (!document.querySelector('.comments')) return;
+  var observer = new MutationObserver(function () {
+    var frame = document.querySelector('iframe.giscus-frame');
+    if (!frame || !frame.contentWindow) return;
+    var theme = document.documentElement.hasAttribute('data-dark-mode') ? 'dark' : 'light';
+    frame.contentWindow.postMessage({ giscusMessage: 'setTheme', theme: theme }, 'https://giscus.app');
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-dark-mode'] });
+})();
