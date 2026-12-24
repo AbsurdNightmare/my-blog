@@ -1,8 +1,8 @@
 <aside class="book-menu" id="book-menu">
   <nav class="book-menu-content" aria-label="站内导航">
-    <a class="book-brand" href="{{ "/" | relLangURL }}">{{ .Site.Title }}</a>
+    <a class="book-brand" href="{{ .Site.Home.RelPermalink }}">{{ .Site.Title }}</a>
     <div class="book-tagline">
-      <img class="tagline-avatar" src="{{ "images/avatar.png" | relURL }}" alt="avatar">
+      <img class="tagline-avatar" src="{{ "images/avatar-256.jpg" | relURL }}" alt="" width="38" height="38" decoding="async">
       {{- with .Site.Params.tagline }}
       <p>{{ delimit . "<br>" | safeHTML }}</p>
       {{- end }}

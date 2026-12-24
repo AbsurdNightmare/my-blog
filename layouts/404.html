@@ -4,8 +4,8 @@
   <h1>这页去大睡了</h1>
   <p class="notfound-desc">你要找的页面不在这里，可能是被删了，也可能从来没存在过 (bushi)。</p>
   <p class="notfound-actions">
-    <a href="{{ "/" | relLangURL }}">← 回首页</a>
-    <a href="{{ "/archives/" | relLangURL }}">看看归档 →</a>
+    <a href="{{ .Site.Home.RelPermalink }}">← 回首页</a>
+    <a href="{{ "archives/" | relURL }}">看看归档 →</a>
   </p>
 </article>
 {{ end }}

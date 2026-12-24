@@ -162,11 +162,11 @@ content/blog/我的文章/
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 首页大标题 | `params.author` |
-| 首页标题下的小字 | `params.authorDescription` |
-| 首页自我介绍段落 | `params.info` |
-| 首页头像 | 替换 `static/images/avatar.png`（建议正方形） |
-| 浏览器标签页图标 | 替换 `static/images/avatar.png`，或改 `params.favicon` |
+| 首页导语 | `params.info`（站点名与头像在左侧栏） |
+| 站点描述（SEO） | `params.description` |
+| 侧栏头像 | 替换 `static/images/avatar-256.jpg`（建议正方形） |
+| 浏览器标签页图标 | 替换 `static/images/favicon-32.png`，或改 `params.favicon` |
+| 分享卡片图 | 替换 `static/images/avatar.jpg` |
 | 导航栏左上角文字 | `params.brand` |
 | 导航栏菜单项 | `[menu]` 下面的 `[[menu.main]]`，`weight` 决定顺序 |
 | 导航栏右侧的图标 | `[[params.social]]`，照着已有的 GitHub 那条复制一份改 `url` 和 `pre` |
@@ -212,7 +212,7 @@ blog/
 所以 `baseURL` 必须写成 `https://absurdnightmare.github.io/my-blog/`。
 连带影响两件事：
 
-- `hugo.toml` 里 `avatarURL` / `favicon` **开头不能带 `/`**（写 `images/avatar.png`）。
+- `hugo.toml` 里 `avatarURL` / `favicon` **开头不能带 `/`**（写 `images/avatar-256.jpg`）。
   主题用 `relURL` 处理这两个值，带斜杠会被当成站点根目录，丢掉 `/my-blog` 前缀而 404。
 - 文章里的图片用相对路径，别写 `/images/xxx.png`。
 

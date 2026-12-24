@@ -1,24 +1,26 @@
 <!DOCTYPE html>
-<html lang="{{ .Site.Language.Lang }}">
+<html lang="zh-CN">
   {{- partial "head.html" . -}}
   <body>
+    <a class="skip-link" href="#main-content">跳到正文</a>
     <input type="checkbox" id="nav-toggle" class="toggle-input" aria-hidden="true">
     <input type="checkbox" id="toc-toggle" class="toggle-input" aria-hidden="true">
     <div class="book-shell">
       <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
+      <label for="toc-toggle" class="nav-backdrop toc-backdrop" aria-hidden="true"></label>
       {{- partial "header.html" . -}}
       <div class="book-main">
         <div class="book-column">
           <header class="book-header">
-            <label for="nav-toggle" class="book-icon-btn" aria-label="打开菜单">
+            <label for="nav-toggle" class="book-icon-btn" role="button" tabindex="0" aria-label="打开菜单" aria-controls="book-menu">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </label>
-            <a class="book-header-brand" href="{{ "/" | relLangURL }}">{{ .Site.Title }}</a>
-            <label for="toc-toggle" class="book-icon-btn toc-toggle-btn" aria-label="打开本页目录">
+            <a class="book-header-brand" href="{{ .Site.Home.RelPermalink }}">{{ .Site.Title }}</a>
+            <label for="toc-toggle" class="book-icon-btn toc-toggle-btn" role="button" tabindex="0" aria-label="打开本页目录" aria-controls="book-toc">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
             </label>
           </header>
-          <main class="book-page">
+          <main class="book-page" id="main-content">
             {{- block "content" . }}{{ end -}}
             {{- partial "footer.html" . -}}
           </main>

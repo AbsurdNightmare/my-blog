@@ -1,6 +1,6 @@
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ .Title }}</title>
+  <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
   <meta charset="utf-8">
   <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ if or .IsPage .IsSection }}{{ .Summary | default (printf "%s - %s" .Title site.Title) }}{{ else }}{{ with site.Params.description }}{{ . }}{{ end }}{{ end }}{{ end }}">
   <meta name="author" content="{{ site.Params.author }}">
@@ -15,6 +15,7 @@
   {{ partial "common/icon.html" . }}
   {{ if .Params.math }}{{ partial "math.html" . }}{{ end }}
 
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" />
 
   {{ $styles := resources.Get "scss/book.scss" | toCSS (dict "targetPath" "css/book.css" "outputStyle" "compressed") | minify | fingerprint }}
@@ -23,8 +24,7 @@
   {{ $highlight := resources.Get "scss/highlight/github-dark.min.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $highlight.RelPermalink }}" />
   {{ $highlightjs := resources.Get "js/highlight.min.js" | minify | fingerprint }}
-  <script src="{{ $highlightjs.RelPermalink }}"></script>
-  <script>hljs.highlightAll();</script>
+  <script src="{{ $highlightjs.RelPermalink }}" defer></script>
 
   {{- if .Site.Params.options.showDarkMode }}
   {{ $darkModeInit := resources.Get "js/darkmode-init.js" | js.Build | minify }}

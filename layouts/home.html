@@ -1,10 +1,9 @@
 {{ define "content" }}
 <article class="book-article home-article">
   <header class="home-hero">
-    <h1>{{ .Site.Params.author }}</h1>
-    <p class="home-info">{{ .Site.Params.info }}</p>
+    <h1>{{ .Site.Params.info }}</h1>
     <p class="home-links">
-      <a href="{{ "/about/" | relLangURL }}">关于我</a>
+      <a href="{{ "about/" | relURL }}">关于我</a>
     </p>
   </header>
 
@@ -42,7 +41,7 @@
     {{ else }}
     <p class="empty-hint">还没有文章。</p>
     {{ end }}
-    <p class="more-link"><a href="{{ "/archives/" | relLangURL }}">全部文章 →</a></p>
+    <p class="more-link"><a href="{{ "archives/" | relURL }}">全部文章 →</a></p>
   </section>
 </article>
 {{ end }}

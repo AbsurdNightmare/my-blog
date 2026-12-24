@@ -18,10 +18,10 @@ enableRobotsTXT = true
 [params]
   brand = 'HOME'
   author = 'AbsurdNightmare'
-  authorDescription = 'ECNU 软工本科 · AI 产品 / 嵌入式 / Agent 开发'
-  info = '欢迎来到我的博客! 希望这里的内容可以对你的学习/生活带来帮助。'
-  avatarURL = 'images/avatar.png'
-  favicon = 'images/avatar.png'
+  description = 'AbsurdNightmare 的技术文章、经验之谈与生活碎碎念，记录 AI 编程工具、Agent 开发和大学路上的观察与思考。'
+  info = '欢迎来到我的博客，随便翻翻，希望对你的学习或生活有点帮助。'
+  avatarURL = 'images/avatar-256.jpg'
+  favicon = 'images/favicon-32.png'
   mainSections = ['blog', 'art']
   tagline = ['来都来了', '休息一下吧']
 
