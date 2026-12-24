@@ -25,6 +25,8 @@ enableRobotsTXT = true
   mainSections = ['blog', 'art']
   tagline = ['ECNU软院吊车尾', '抽象艺术爱好者 · 美食鉴赏大师']
 
+  darkModeTheme = 'data-dark-mode'
+
   [params.options]
     showDarkMode = true
     enableImgZooming = true
