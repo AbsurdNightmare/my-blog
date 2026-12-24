@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="StackPilot 把代码评审里散落的意见整理成按优先级排列、可逐项执行的修改清单，帮助 5—50 人的软件团队减少遗漏和重复沟通。">
+  <meta name="color-scheme" content="light">
+  <title>StackPilot — 把评审意见变成能逐项完成的清单</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="StackPilot 首页">
+        <svg class="brand-mark" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="30" height="30" rx="7" fill="#1D2723"/>
+          <rect x="9" y="9" width="18" height="4.2" rx="2.1" fill="#F7F5F0"/>
+          <rect x="9" y="15.9" width="18" height="4.2" rx="2.1" fill="#F7F5F0" opacity="0.72"/>
+          <path d="M9.6 24.2l2.7 2.7 5.1-5.4" fill="none" stroke="#E19A76" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="21.5" y="22.6" width="5.5" height="4.2" rx="2.1" fill="#F7F5F0" opacity="0.72"/>
+        </svg>
+        <span class="brand-name">StackPilot</span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="主导航">
+        <a href="#problem">为什么需要</a>
+        <a href="#how-it-works">工作方式</a>
+        <a href="#features">主要功能</a>
+        <a href="#pricing">价格</a>
+        <a class="btn btn--small btn--primary" href="#pricing">免费开始</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="nav-toggle" type="button" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="打开菜单">
+          <span class="nav-toggle__bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="nav-toggle__text">菜单</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <div class="mobile-menu__head">
+        <span>导航</span>
+        <button class="mobile-menu__close" type="button" id="mobile-menu-close" aria-label="关闭菜单">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <nav class="mobile-menu__nav" aria-label="移动端导航">
+        <a href="#problem">为什么需要</a>
+        <a href="#how-it-works">工作方式</a>
+        <a href="#features">主要功能</a>
+        <a href="#pricing">价格</a>
+        <a class="btn btn--primary btn--block" href="#pricing" data-open-signup="Starter" data-cycle="monthly">免费开始使用</a>
+      </nav>
+      <p class="mobile-menu__note">Starter 永久免费 · 每月 3 个进行中的评审</p>
+    </div>
+  </header>
+
+  <div class="menu-backdrop" id="menu-backdrop" hidden></div>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>给 5—50 人软件团队的评审整理工具</p>
+          <h1 id="hero-title">把零散的评审意见，<br>变成能逐项完成的清单。</h1>
+          <p class="hero-lead">StackPilot 读取代码评审里的评论，按影响范围和依赖关系排出优先级，生成一份可以直接分配、逐项勾选的修改清单。不用再翻对话记录确认「这条到底改没改」。</p>
+          <div class="hero-actions">
+            <a class="btn btn--primary btn--large" href="#pricing">免费开始使用</a>
+            <a class="btn btn--ghost btn--large" href="#how-it-works">看它怎么工作</a>
+          </div>
+          <ul class="hero-meta" aria-label="产品特点">
+            <li>只读评审内容，不自动改代码</li>
+            <li>每条清单可追溯到原始评论</li>
+            <li>Starter 永久免费</li>
+          </ul>
+        </div>
+
+        <div class="hero-preview" aria-label="产品界面示意：评审意见整理为优先级清单">
+          <div class="preview-bar">
+            <div class="preview-bar__left">
+              <span class="preview-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="preview-path">PR #248 · 订单重试与超时处理</span>
+            </div>
+            <span class="preview-tag">界面示意</span>
+          </div>
+          <div class="preview-columns">
+            <div class="preview-pane">
+              <div class="preview-pane__head">
+                <h2>评审意见</h2>
+                <span class="count-chip">4 条</span>
+              </div>
+              <ul class="comment-list">
+                <li class="comment">
+                  <div class="comment__top"><span class="avatar avatar--a">林</span><strong>@lin</strong><span class="comment__file">api/order.ts:84</span></div>
+                  <p>这里服务端可能返回 null，直接取值会 500，得先判空。</p>
+                </li>
+                <li class="comment">
+                  <div class="comment__top"><span class="avatar avatar--b">陈</span><strong>@chen</strong><span class="comment__file">worker/retry.ts:32</span></div>
+                  <p>重试用固定 100ms 间隔，建议改成指数退避加抖动。</p>
+                </li>
+                <li class="comment">
+                  <div class="comment__top"><span class="avatar avatar--c">周</span><strong>@zhou</strong><span class="comment__file">api/order.ts:84</span></div>
+                  <p>同上，这里空值也要处理，不然合并前会阻塞。</p>
+                </li>
+                <li class="comment">
+                  <div class="comment__top"><span class="avatar avatar--d">吴</span><strong>@wu</strong><span class="comment__file">tests/order.spec.ts:19</span></div>
+                  <p>顺手补一条 null 响应的单测？</p>
+                </li>
+              </ul>
+            </div>
+
+            <div class="preview-pane preview-pane--checklist">
+              <div class="preview-pane__head">
+                <h2>执行清单</h2>
+                <span class="count-chip count-chip--dark" id="task-counter">已完成 0 / 4</span>
+              </div>
+              <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="task-progress"></div></div>
+              <p class="preview-hint">已合并 2 条重复意见 · 按阻塞关系排序</p>
+              <ul class="task-list" id="task-list">
+                <li class="task-item">
+                  <label class="task">
+                    <input type="checkbox" class="task__input">
+                    <span class="task__box" aria-hidden="true"></span>
+                    <span class="task__body">
+                      <span class="task__title"><span class="prio prio--p0">P0 必修</span>处理 order 响应的空值分支</span>
+                      <span class="task__meta">api/order.ts:84 · 来自 @lin、@zhou</span>
+                    </span>
+                  </label>
+                </li>
+                <li class="task-item">
+                  <label class="task">
+                    <input type="checkbox" class="task__input">
+                    <span class="task__box" aria-hidden="true"></span>
+                    <span class="task__body">
+                      <span class="task__title"><span class="prio prio--p1">P1 本轮</span>重试改为指数退避加抖动</span>
+                      <span class="task__meta">worker/retry.ts:32 · 依赖第 1 项</span>
+                    </span>
+                  </label>
+                </li>
+                <li class="task-item">
+                  <label class="task">
+                    <input type="checkbox" class="task__input">
+                    <span class="task__box" aria-hidden="true"></span>
+                    <span class="task__body">
+                      <span class="task__title"><span class="prio prio--p1">P1 本轮</span>补 null 响应的回归测试</span>
+                      <span class="task__meta">tests/order.spec.ts:19 · 来自 @wu</span>
+                    </span>
+                  </label>
+                </li>
+                <li class="task-item">
+                  <label class="task">
+                    <input type="checkbox" class="task__input">
+                    <span class="task__box" aria-hidden="true"></span>
+                    <span class="task__body">
+                      <span class="task__title"><span class="prio prio--p2">P2 可排期</span>核对字段名与接口文档</span>
+                      <span class="task__meta">api/order.ts:112 · 不阻塞合并</span>
+                    </span>
+                  </label>
+                </li>
+              </ul>
+              <p class="preview-foot">可点选清单项试试勾选效果</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--ruled" id="problem" aria-labelledby="problem-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">问题</p>
+          <h2 id="problem-title">评审最难的不是提意见，是别把意见弄丢。</h2>
+          <p class="section-lead">一个 PR 有十几条评论、三处线程、两轮修改之后，信息往往就散开了。StackPilot 解决的是这段混乱。</p>
+        </div>
+        <div class="problem-grid">
+          <article class="problem-card">
+            <span class="num">01</span>
+            <h3>意见散在不同线程里</h3>
+            <p>同一处代码被两三个人先后评论，回复又藏在折叠线程里。合并前只能靠人逐条翻记录，确认是否真的改到了。</p>
+          </article>
+          <article class="problem-card">
+            <span class="num">02</span>
+            <h3>轻重缓急全靠感觉</h3>
+            <p>会导致线上 500 的空值问题和「顺手改个命名」排在同一页，开发者得先自己判一遍优先级，才能开始动手。</p>
+          </article>
+          <article class="problem-card">
+            <span class="num">03</span>
+            <h3>重复沟通吃掉时间</h3>
+            <p>同一条意见被提两遍、改完了没人标记、评审人再问一次「这个改了吗」。来回确认的时间常常比修改本身还长。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tinted" id="how-it-works" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">工作方式</p>
+          <h2 id="how-title">三步，从评论线程走到勾完的清单。</h2>
+          <p class="section-lead">不要求团队改变写评审的习惯，也不用先迁移现有流程。</p>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" focusable="false">
+                <path d="M8 12h24a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H20l-7 6v-6H8a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M14 20h15M14 25h10" stroke="#A44A2A" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M35 18h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-2v4l-4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="step__label">STEP 01</span>
+            <h3>汇集评论</h3>
+            <p>按 PR 或分支收集评审评论、答复和关联文件。同一段代码的重复意见自动归到一处，保留原始上下文。</p>
+          </li>
+          <li class="step">
+            <div class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" focusable="false">
+                <rect x="6" y="9" width="36" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M12 18h18M12 24h24M12 30h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="36" cy="18" r="4" fill="#A44A2A"/>
+                <path d="M34.3 18l1.2 1.2 2.3-2.5" fill="none" stroke="#FFFDF9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="step__label">STEP 02</span>
+            <h3>排出优先级</h3>
+            <p>结合文件位置、影响范围和是否阻塞合并，分为 P0 必修、P1 本轮处理、P2 可排期，并标出先后依赖。</p>
+          </li>
+          <li class="step">
+            <div class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" focusable="false">
+                <rect x="8" y="7" width="32" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M14 17l2.2 2.2 3.8-4M24 18h10" fill="none" stroke="#A44A2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 27l2.2 2.2 3.8-4M24 28h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 36h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>
+              </svg>
+            </div>
+            <span class="step__label">STEP 03</span>
+            <h3>逐项执行</h3>
+            <p>每项都指向具体文件和行号，可指派负责人、勾选完成。评审人只需看未解决项，少来回几轮。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--ruled" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">主要功能</p>
+          <h2 id="features-title">只做一件事：让每一项修改都交代得清楚。</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <svg class="feature-icon" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+              <path d="M9 8v24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M9 9h18l-3 5 3 5H9" fill="none" stroke="#A44A2A" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M9 22h22l-3 5 3 5H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <h3>优先级与依赖排序</h3>
+            <p>先修阻塞合并的 P0，再处理依赖它的改动。自动给出建议顺序，也允许负责人手动调整。</p>
+          </article>
+          <article class="feature-card">
+            <svg class="feature-icon" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+              <path d="M7 12h9c3 0 4 2 4 4s1 4 4 4h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M7 28h9c3 0 4-2 4-4s1-4 4-4h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M28 17l5 3-5 3M28 19l5 3-5 3" fill="none" stroke="#A44A2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h3>重复意见合并</h3>
+            <p>同一处代码的相同意见合并成一条，提出人和原文都保留在详情里，不丢上下文也不重复派活。</p>
+          </article>
+          <article class="feature-card">
+            <svg class="feature-icon" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+              <path d="M11 6h12l7 7v21H11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M23 6v7h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M15 21h11M15 26h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="29" cy="29" r="4" fill="#A44A2A"/>
+            </svg>
+            <h3>行号级追溯</h3>
+            <p>清单项带着文件路径、行号和原始评论。点开就能看到当时为什么这么提，不必再翻聊天记录。</p>
+          </article>
+          <article class="feature-card">
+            <svg class="feature-icon" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+              <path d="M31 14a11 11 0 0 0-19-4L9 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M9 8v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9 26a11 11 0 0 0 19 4l3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M31 32v-5h-5" fill="none" stroke="#A44A2A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="20" cy="20" r="2.5" fill="#A44A2A"/>
+            </svg>
+            <h3>状态同步</h3>
+            <p>勾选完成或修改负责人时，清单与评审线程一起更新。站会上打开清单，就知道谁在改哪一条。</p>
+          </article>
+        </div>
+        <p class="feature-note"><span aria-hidden="true">↳</span> StackPilot 只读取评审内容并输出清单，不会自动修改你的代码，也不需要接入部署流程。</p>
+      </div>
+    </section>
+
+    <section class="section section--tinted" id="pricing" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="section-head section-head--split">
+          <div>
+            <p class="eyebrow">价格 · 演示数据</p>
+            <h2 id="pricing-title">从小团队开始，按需升级。</h2>
+            <p class="section-lead">以下价格与额度均为虚构的演示方案，不代表真实产品定价。</p>
+          </div>
+          <div class="billing-wrap">
+            <span class="billing-label" id="billing-label">选择计费周期</span>
+            <div class="billing-toggle" role="group" aria-labelledby="billing-label" id="billing-toggle">
+              <button type="button" class="billing-btn is-active" id="bill-monthly" data-cycle="monthly" aria-pressed="true">月付</button>
+              <button type="button" class="billing-btn" id="bill-yearly" data-cycle="yearly" aria-pressed="false">年付 <span class="billing-btn__save">八折</span></button>
+            </div>
+            <p class="billing-caption" id="billing-caption">按月结算，可随时切换</p>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="plan-card" aria-labelledby="plan-starter-title">
+            <div class="plan-card__head">
+              <h3 id="plan-starter-title">Starter</h3>
+              <span class="plan-badge">永久免费</span>
+            </div>
+            <p class="plan-desc">适合刚开始整理评审流程的小团队或个人项目。</p>
+            <div class="plan-price">
+              <span class="plan-price__num">¥0</span>
+              <span class="plan-price__unit">/ 永久免费</span>
+            </div>
+            <p class="plan-billing" id="starter-billing">无需信用卡，随时可用</p>
+            <ul class="plan-list">
+              <li>每月 <strong>3 个进行中的评审</strong></li>
+              <li>按优先级生成执行清单</li>
+              <li>重复意见合并与行号追溯</li>
+              <li>逐项勾选与完成状态</li>
+            </ul>
+            <button class="btn btn--outline btn--block" type="button" data-open-signup="Starter" data-cycle="monthly">免费开始</button>
+          </article>
+
+          <article class="plan-card plan-card--featured" aria-labelledby="plan-team-title">
+            <div class="plan-card__head">
+              <h3 id="plan-team-title">Team</h3>
+              <span class="plan-badge plan-badge--accent">团队常用</span>
+            </div>
+            <p class="plan-desc">适合 5—50 人、需要把评审改动真正落实到人的团队。</p>
+            <div class="plan-price" aria-live="polite" aria-atomic="true">
+              <span class="plan-price__num" id="team-price">99</span>
+              <span class="plan-price__unit">元 / 人 / 月</span>
+            </div>
+            <p class="plan-billing" id="team-billing">按月结算，99 元 / 人 / 月，可随时调整席位</p>
+            <p class="plan-saving" id="team-saving">当前按月结算，暂无年付节省</p>
+            <ul class="plan-list">
+              <li><strong>不限进行中的评审</strong></li>
+              <li>按负责人分配、修改与进度同步</li>
+              <li>依赖标记与手动排序</li>
+              <li>团队共用清单视图</li>
+              <li>邮件与 Webhook 提醒</li>
+            </ul>
+            <button class="btn btn--primary btn--block" type="button" id="team-cta" data-open-signup="Team" data-cycle="monthly">选择 Team 方案</button>
+          </article>
+        </div>
+
+        <p class="pricing-foot">演示说明：点击上方按钮会打开本地演示表单，不会发送邮件、扣费或创建真实账号。</p>
+      </div>
+    </section>
+
+    <section class="section section--cta" aria-labelledby="cta-title">
+      <div class="container cta-inner">
+        <div>
+          <p class="eyebrow">下一步</p>
+          <h2 id="cta-title">让下一次评审结束在清单上，而不是对话里。</h2>
+          <p>先用 Starter 整理一个 PR，看看清单能不能替你们省下一轮确认。</p>
+        </div>
+        <a class="btn btn--primary btn--large" href="#pricing" data-open-signup="Starter" data-cycle="monthly">免费开始使用</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="返回 StackPilot 首页">
+          <svg class="brand-mark" viewBox="0 0 36 36" width="28" height="28" aria-hidden="true" focusable="false">
+            <rect x="3" y="3" width="30" height="30" rx="7" fill="#1D2723"/>
+            <rect x="9" y="9" width="18" height="4.2" rx="2.1" fill="#F7F5F0"/>
+            <rect x="9" y="15.9" width="18" height="4.2" rx="2.1" fill="#F7F5F0" opacity="0.72"/>
+            <path d="M9.6 24.2l2.7 2.7 5.1-5.4" fill="none" stroke="#E19A76" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="21.5" y="22.6" width="5.5" height="4.2" rx="2.1" fill="#F7F5F0" opacity="0.72"/>
+          </svg>
+          <span class="brand-name">StackPilot</span>
+        </a>
+        <p>把评审意见整理成能逐项执行的清单。</p>
+      </div>
+      <nav class="footer-nav" aria-label="页尾导航">
+        <a href="#problem">为什么需要</a>
+        <a href="#how-it-works">工作方式</a>
+        <a href="#features">主要功能</a>
+        <a href="#pricing">价格</a>
+        <a href="#top">回到顶部</a>
+      </nav>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 StackPilot · 虚构产品演示页面</span>
+      <span>价格为演示数据，页面可完全离线浏览</span>
+    </div>
+  </footer>
+
+  <dialog class="signup-dialog" id="signup-dialog" aria-labelledby="signup-title">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">演示表单</p>
+        <h2 id="signup-title">开始使用 StackPilot</h2>
+      </div>
+      <button class="dialog-close" type="button" id="dialog-close" aria-label="关闭表单">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <form id="signup-form" class="signup-form">
+      <div class="selected-plan">
+        <span>已选方案</span>
+        <strong id="selected-plan-text">Starter · 永久免费</strong>
+      </div>
+      <label class="field">
+        <span>工作邮箱</span>
+        <input type="email" id="signup-email" name="email" autocomplete="email" placeholder="you@team.com" required>
+      </label>
+      <label class="field">
+        <span>团队规模</span>
+        <select id="signup-size" name="size">
+          <option value="5-10">5—10 人</option>
+          <option value="11-30" selected>11—30 人</option>
+          <option value="31-50">31—50 人</option>
+          <option value="solo">个人 / 暂未组队</option>
+        </select>
+      </label>
+      <p class="dialog-note">这是本地演示：提交后只在当前页面显示确认，不会发送邮件、扣费或创建真实账号。</p>
+      <div class="dialog-actions">
+        <button class="btn btn--ghost" type="button" id="dialog-cancel">取消</button>
+        <button class="btn btn--primary" type="submit">确认演示申请</button>
+      </div>
+    </form>
+
+    <div class="signup-success" id="signup-success" hidden>
+      <div class="success-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="36" height="36" focusable="false"><circle cx="20" cy="20" r="17" fill="#E4EFE9"/><path d="M12 20.5l5.2 5.2L28 15" fill="none" stroke="#2F624E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h3>演示申请已记录</h3>
+      <p id="success-text">已选择 Starter 方案。这是本地演示，没有发生任何真实注册或扣费。</p>
+      <button class="btn btn--primary btn--block" type="button" id="success-close">回到页面</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
