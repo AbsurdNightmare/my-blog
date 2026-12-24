@@ -21,7 +21,7 @@ enableRobotsTXT = true
   authorDescription = 'ECNU 大三 软件工程'
   info = '欢迎来到我的博客! 希望这里的内容可以对你的学习/生活带来帮助。'
   avatarURL = 'images/avatar.png'
-  favicon = 'images/favicon.png'
+  favicon = 'images/avatar.png'
   mainSections = ['blog', 'art']
   tagline = ['ECNU软院吊车尾', '抽象艺术爱好者 · 美食鉴赏大师']
 
