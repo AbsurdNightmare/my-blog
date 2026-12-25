@@ -4,7 +4,6 @@
     <h1>{{ .Site.Params.guestbook.title | default .Title }}</h1>
     <p class="guestbook-desc">{{ .Site.Params.guestbook.description }}</p>
   </header>
-  {{ partial "common/utteranc.html" . }}
   {{ partial "common/giscus.html" . }}
 </article>
 {{ end }}

@@ -7,7 +7,7 @@ summary = '卷又卷不赢的时代，干脆信一把「大睡理论」：把身
 tags = ['杂谈', 'AI']
 keywords = ['大睡理论', 'AI 时代', '焦虑', '内卷']
 series = ['杂谈']
-featured = true
+featured = false
 +++
 
 > 在 AI 时代，努力学习的最高境界，大概是睡个好觉。

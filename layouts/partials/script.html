@@ -11,9 +11,8 @@
     });
   </script>
 {{- end }}
-{{- $app := resources.Get "js/app.js" }}
 {{- $book := resources.Get "js/book.js" }}
-{{- $slice := slice $app $book }}
+{{- $slice := slice $book }}
 {{- if .Site.Params.options.showDarkMode }}
   {{- $darkMode := resources.Get "js/darkmode.js" | js.Build (dict "params" (dict "darkModeTheme" site.Params.darkModeTheme)) }}
   {{- $slice = $slice | append $darkMode }}

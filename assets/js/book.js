@@ -180,14 +180,13 @@
 // 代码块：语言标签 + 复制按钮（不依赖第三方高亮库）
 // ============================================================
 (function () {
-  if (!navigator.clipboard) return;
   function copyText(text, btn) {
     var done = function () {
       var old = btn.textContent;
       btn.textContent = '已复制';
       window.setTimeout(function () { btn.textContent = old; }, 1400);
     };
-    if (navigator.clipboard.writeText) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallback(text, done); });
     } else {
       fallback(text, done);

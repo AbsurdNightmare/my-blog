@@ -1,5 +1,5 @@
 User-agent: *
-Disallow: /js/
-Disallow: /css/
+Disallow: {{ "js/" | relURL }}
+Disallow: {{ "css/" | relURL }}
 
 Sitemap: {{ "sitemap.xml" | absURL }}

@@ -31,7 +31,6 @@ enableRobotsTXT = true
     showDarkMode = true
     enableImgZooming = true
     showMetaTags = true
-    enableMultiLang = false
 
   [params.guestbook]
     title = '留言板'
