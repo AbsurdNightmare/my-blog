@@ -22,7 +22,7 @@ enableRobotsTXT = true
   info = '欢迎来到我的博客，随便翻翻，希望对你的学习或生活有点帮助。'
   avatarURL = 'images/avatar-256.jpg'
   favicon = 'images/favicon-32.png'
-  mainSections = ['blog', 'rants']
+  mainSections = ['blog', 'rants', 'now']
   tagline = ['来都来了', '休息一下吧']
 
   darkModeTheme = 'data-dark-mode'
