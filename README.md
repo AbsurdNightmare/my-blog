@@ -41,7 +41,7 @@ hugo new content blog/我的文章标题.md
 文件名建议用英文小写加连字符，它同时也是网址的一部分。比如
 `content/blog/go-slice-tricks.md` 的地址就是 `/blog/go-slice-tricks/`。
 
-> 「随笔」栏目的文章把 `blog` 换成 `art`：
+> 「废话连篇」栏目的文章把 `blog` 换成 `art`：
 > `hugo new content art/某个下午.md`
 
 ### 2. 编辑 front matter
@@ -183,7 +183,7 @@ blog/
 ├── hugo.toml              # 站点配置（标题、菜单、头像、分页……都在这）
 ├── content/               # 所有内容，你平时只需要动这里
 │   ├── blog/              # 「博客」栏目
-│   ├── art/               # 「随笔」栏目
+│   ├── art/               # 「废话连篇」栏目
 │   ├── about.md           # 「关于」页
 │   ├── archives.md        # 「归档」页
 │   └── tags/_index.md     # 「标签」页

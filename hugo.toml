@@ -18,7 +18,7 @@ enableRobotsTXT = true
 [params]
   brand = 'HOME'
   author = 'AbsurdNightmare'
-  description = 'AbsurdNightmare 的技术文章、经验之谈与生活碎碎念，记录 AI 编程工具、Agent 开发和大学路上的观察与思考。'
+  description = 'AbsurdNightmare 的技术文章、废话连篇与生活碎碎念，记录 AI 编程工具、Agent 开发和大学路上的观察与思考。'
   info = '欢迎来到我的博客，随便翻翻，希望对你的学习或生活有点帮助。'
   avatarURL = 'images/avatar-256.jpg'
   favicon = 'images/favicon-32.png'
@@ -66,7 +66,7 @@ enableRobotsTXT = true
     weight = 1
   [[menu.main]]
     identifier = 'art'
-    name = '经验之谈 | art'
+    name = '废话连篇 | rants'
     url = '/art/'
     weight = 2
   [[menu.main]]

@@ -21,7 +21,7 @@
     <div class="featured-list">
       {{ range . }}
       <a class="featured-lead" href="{{ .RelPermalink }}">
-        <p class="featured-meta">{{ .Date.Format "2006-01-02" }}{{ with .Section }} · {{ if eq . "art" }}经验之谈{{ else if eq . "blog" }}技术文章{{ else }}{{ . }}{{ end }}{{ end }}</p>
+        <p class="featured-meta">{{ .Date.Format "2006-01-02" }}{{ with .Section }} · {{ if eq . "art" }}废话连篇{{ else if eq . "blog" }}技术文章{{ else }}{{ . }}{{ end }}{{ end }}</p>
         <h3 class="featured-title">{{ .Title }}</h3>
         {{ with .Params.summary }}<p class="featured-summary">{{ . }}</p>{{ end }}
       </a>
