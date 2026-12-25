@@ -1,7 +1,7 @@
 +++
 date = '2026-12-25T18:52:41+08:00'
 lastmod = '2026-12-25T16:29:00+08:00'
-draft = true
+draft = false
 title = '在人间 Vol.1：希望自己可以踏实走下去'
 tags = ['在人间', '学习', '学校']
 keywords = ['在校生活']
