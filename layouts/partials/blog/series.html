@@ -2,10 +2,17 @@
   覆盖主题的 series.html。
   主题原文用 `urlize` 处理系列名再查 site.Taxonomies，中文系列名会被百分号编码
   （「博客搭建」-> "%E5%8D%9A..."），和字典里的键对不上，导致系列推荐永远是空的。
-  这里直接用原始名称查找。
+  这里直接用原始名称查找；并把外层容器改成只有真的有推荐时才输出。
 */}}
 {{ $currentPageUrl := .RelPermalink }}
 {{ if .Params.series }}
+  {{ $rendered := false }}
+  {{ range .Params.series }}
+    {{ with index site.Taxonomies.series . }}
+      {{ if gt (len .Pages) 1 }}{{ $rendered = true }}{{ end }}
+    {{ end }}
+  {{ end }}
+  {{ if $rendered }}
 <div class="related-resources">
   {{ range .Params.series }}
     {{ with index site.Taxonomies.series . }}
@@ -27,4 +34,5 @@
     {{ end }}
   {{ end }}
 </div>
+  {{ end }}
 {{ end }}

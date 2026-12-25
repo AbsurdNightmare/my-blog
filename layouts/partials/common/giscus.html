@@ -1,0 +1,40 @@
+{{- /*
+  项目级覆盖主题的 giscus.html：
+  - 主题改用项目内自建的「夜读小册」浅/深 CSS（/giscus/light.css、/giscus/dark.css），
+    去掉 giscus 默认主题里的绿色按钮；主题名支持完整 URL（giscus 官方支持）。
+  - 初始主题直接读 <html data-dark-mode>，与第一帧一致，避免闪白。
+  - 由 assets/js/book.js 监听 iframe 加载与明暗切换，向 giscus 发 setConfig 同步主题。
+  - 保留 fallback 链接，iframe 不可用时可去 GitHub Discussions 留言。
+*/ -}}
+{{ if .Site.Params.comments.giscus.enable }}
+{{- $themeBase := ("giscus/" | absURL) -}}
+{{- $lightTheme := printf "%slight.css" $themeBase -}}
+{{- $darkTheme := printf "%sdark.css" $themeBase -}}
+<div class="comments" data-giscus-light='{{ $lightTheme }}' data-giscus-dark='{{ $darkTheme }}'>
+  <script>
+    (function () {
+      var box = document.querySelector('div.comments');
+      var isDark = document.documentElement.hasAttribute('{{ .Site.Params.darkModeTheme | default "data-dark-mode" }}');
+      var theme = isDark ? box.getAttribute('data-giscus-dark') : box.getAttribute('data-giscus-light');
+      var s = document.createElement('script');
+      s.src = 'https://giscus.app/client.js';
+      s.setAttribute('data-repo', '{{ .Site.Params.comments.giscus.repo }}');
+      s.setAttribute('data-repo-id', '{{ .Site.Params.comments.giscus.repo_id }}');
+      s.setAttribute('data-category', '{{ .Site.Params.comments.giscus.category }}');
+      s.setAttribute('data-category-id', '{{ .Site.Params.comments.giscus.category_id }}');
+      s.setAttribute('data-mapping', '{{ .Site.Params.comments.giscus.mapping }}');
+      s.setAttribute('data-strict', '0');
+      s.setAttribute('data-reactions-enabled', '1');
+      s.setAttribute('data-emit-metadata', '0');
+      s.setAttribute('data-input-position', '{{ .Site.Params.comments.giscus.position }}');
+      s.setAttribute('data-theme', theme);
+      s.setAttribute('data-lang', '{{ .Site.Params.comments.giscus.lang }}');
+      s.setAttribute('data-loading', 'lazy');
+      s.setAttribute('crossorigin', 'anonymous');
+      s.setAttribute('async', '');
+      box.insertBefore(s, box.firstChild);
+    })();
+  </script>
+  <p class="comments-fallback">评论加载不出来？可以到 <a href="https://github.com/{{ .Site.Params.comments.giscus.repo }}/discussions" target="_blank" rel="noopener">GitHub Discussions</a> 留言。</p>
+</div>
+{{ end }}

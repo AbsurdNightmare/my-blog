@@ -1,24 +1,35 @@
 {{ $page := .page }}
 {{ $pages := .pages }}
-<article class="book-article">
+<article class="book-article{{ if eq $page.Section "about" }} about-article{{ end }}">
   <header class="article-head">
-    {{ if or (eq $page.Section "art") (eq $page.Section "blog") }}<p class="article-kicker">{{ if eq $page.Section "art" }}art · 经验之谈{{ else }}blog · 技术文章{{ end }}</p>{{ end }}
+    {{- if or (eq $page.Section "art") (eq $page.Section "blog") }}
+    <a class="article-kicker" href="{{ $page.CurrentSection.RelPermalink }}"><span class="arrow" aria-hidden="true">←</span>{{ if eq $page.Section "art" }}经验之谈{{ else }}技术文章{{ end }}</a>
+    {{- end }}
     <h1>{{ $page.Title }}</h1>
     {{ partial "blog/meta.html" $page }}
   </header>
+
+  {{- /* 窄屏（无右侧目录列）时，本页目录收进标题下方 */ -}}
+  {{- $toc := $page.TableOfContents -}}
+  {{- if strings.Contains (string $toc) "<a href" }}
+  <details class="article-toc-inline">
+    <summary>本页目录</summary>
+    {{ $toc }}
+  </details>
+  {{- end }}
 
   <div class="blog-content">{{ $page.Content }}</div>
 
   {{ partial "blog/series.html" $page }}
 
   {{ if and (gt (len $pages) 1) (in $pages $page) }}
-  <nav class="article-pager">
+  <nav class="article-pager" aria-label="上下篇">
     {{ with $pages.Prev $page }}
     <a class="prev" href="{{ .RelPermalink }}">
       <span class="dir">← 上一篇</span>
       <span class="ttl">{{ .Title }}</span>
     </a>
-    {{ else }}<span></span>{{ end }}
+    {{ end }}
     {{ with $pages.Next $page }}
     <a class="next" href="{{ .RelPermalink }}">
       <span class="dir">下一篇 →</span>
@@ -27,6 +38,13 @@
     {{ end }}
   </nav>
   {{ end }}
+
+  {{- if or (eq $page.Section "art") (eq $page.Section "blog") }}
+  <p class="article-signoff">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    <span>读完了，休息一下吧</span>
+  </p>
+  {{- end }}
 
   {{ partial "common/utteranc.html" $page }}
   {{ partial "common/giscus.html" $page }}

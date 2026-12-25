@@ -2,6 +2,9 @@
   <header class="article-head">
     <h1>{{ .Title }}</h1>
     {{ with .Content }}<div class="list-desc">{{ . }}</div>{{ end }}
+    {{- if .RegularPages }}
+    <p class="list-count">共 {{ len .RegularPages }} 篇</p>
+    {{- end }}
   </header>
   {{ $paginator := .Paginate .RegularPages.ByDate.Reverse }}
   {{ if $paginator.Pages }}
@@ -20,7 +23,7 @@
   <p class="empty-hint">这个板块还空着，第一篇正在路上。</p>
   {{ end }}
   {{ if gt $paginator.TotalPages 1 }}
-  <nav class="paginator">
+  <nav class="paginator" aria-label="分页">
     {{ if $paginator.HasPrev }}<a href="{{ $paginator.Prev.URL }}">← 上一页</a>{{ else }}<span></span>{{ end }}
     <span class="page-num">{{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
     {{ if $paginator.HasNext }}<a href="{{ $paginator.Next.URL }}">下一页 →</a>{{ end }}

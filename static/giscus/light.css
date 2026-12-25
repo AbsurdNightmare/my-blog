@@ -1,0 +1,96 @@
+/*! 夜读小册 · giscus 浅色主题（无绿色）
+ * 基于 giscus 官方 light 主题（MIT License, Copyright (c) 2018 GitHub Inc.）改写配色，
+ * 供 giscus iframe 通过完整 URL 加载：data-theme="https://<站点>/giscus/light.css"
+ */
+main {
+  --color-prettylights-syntax-comment: #6C6684;
+  --color-prettylights-syntax-constant: #6750A4;
+  --color-prettylights-syntax-entity: #8A5A9E;
+  --color-prettylights-syntax-storage-modifier-import: #262233;
+  --color-prettylights-syntax-entity-tag: #6750A4;
+  --color-prettylights-syntax-keyword: #8A5A9E;
+  --color-prettylights-syntax-string: #7A4A8C;
+  --color-prettylights-syntax-variable: #8A5614;
+  --color-prettylights-syntax-brackethighlighter-unmatched: #9B2C4E;
+  --color-prettylights-syntax-invalid-illegal-text: #FBFAFE;
+  --color-prettylights-syntax-invalid-illegal-bg: #9B2C4E;
+  --color-prettylights-syntax-carriage-return-text: #FBFAFE;
+  --color-prettylights-syntax-carriage-return-bg: #9B2C4E;
+  --color-prettylights-syntax-string-regexp: #7A4A8C;
+  --color-prettylights-syntax-markup-list: #5F5977;
+  --color-prettylights-syntax-markup-heading: #6750A4;
+  --color-prettylights-syntax-markup-italic: #262233;
+  --color-prettylights-syntax-markup-bold: #262233;
+  --color-prettylights-syntax-markup-deleted-text: #9B2C4E;
+  --color-prettylights-syntax-markup-deleted-bg: #FBEAF0;
+  --color-prettylights-syntax-markup-inserted-text: #3A5A9F;
+  --color-prettylights-syntax-markup-inserted-bg: #ECEFFA;
+  --color-prettylights-syntax-markup-changed-text: #8A5614;
+  --color-prettylights-syntax-markup-changed-bg: #FAF0DF;
+  --color-prettylights-syntax-markup-ignored-text: #F4F1FB;
+  --color-prettylights-syntax-markup-ignored-bg: #6750A4;
+  --color-prettylights-syntax-meta-diff-range: #8A5A9E;
+  --color-prettylights-syntax-brackethighlighter-angle: #5F5977;
+  --color-prettylights-syntax-sublimelinter-gutter-mark: #928BAD;
+  --color-prettylights-syntax-constant-other-reference-link: #7A4A8C;
+  --color-btn-text: #262233;
+  --color-btn-bg: #F4F1FB;
+  --color-btn-border: #E5E0F0;
+  --color-btn-shadow: 0 1px 0 rgba(38, 34, 51, 0.04);
+  --color-btn-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --color-btn-hover-bg: #EDE8FA;
+  --color-btn-hover-border: #CBC3E3;
+  --color-btn-active-bg: #E5DEF7;
+  --color-btn-active-border: #CBC3E3;
+  --color-btn-selected-bg: #EDE8FA;
+  --color-btn-primary-text: #FFFFFF;
+  --color-btn-primary-bg: #6750A4;
+  --color-btn-primary-border: #5B4694;
+  --color-btn-primary-shadow: 0 1px 0 rgba(38, 34, 51, 0.10);
+  --color-btn-primary-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --color-btn-primary-hover-bg: #57418F;
+  --color-btn-primary-hover-border: #4E3A82;
+  --color-btn-primary-selected-bg: #4E3A82;
+  --color-btn-primary-selected-shadow: inset 0 1px 0 rgba(30, 20, 60, 0.20);
+  --color-btn-primary-disabled-text: rgba(255, 255, 255, 0.80);
+  --color-btn-primary-disabled-bg: #B9A9DE;
+  --color-btn-primary-disabled-border: #E5E0F0;
+  --color-action-list-item-default-hover-bg: rgba(103, 80, 164, 0.08);
+  --color-segmented-control-bg: #EDE8FA;
+  --color-segmented-control-button-bg: #FBFAFE;
+  --color-segmented-control-button-selected-border: #CBC3E3;
+  --color-fg-default: #262233;
+  --color-fg-muted: #5F5977;
+  --color-fg-subtle: #6C6684;
+  --color-canvas-default: #FBFAFE;
+  --color-canvas-overlay: #FBFAFE;
+  --color-canvas-inset: #F4F1FB;
+  --color-canvas-subtle: #F4F1FB;
+  --color-border-default: #E5E0F0;
+  --color-border-muted: #EDE8FA;
+  --color-neutral-muted: rgba(103, 80, 164, 0.10);
+  --color-accent-fg: #6750A4;
+  --color-accent-emphasis: #6750A4;
+  --color-accent-muted: rgba(103, 80, 164, 0.35);
+  --color-accent-subtle: #EDE8FA;
+  --color-success-fg: #6750A4;
+  --color-attention-fg: #8A5614;
+  --color-attention-muted: rgba(138, 86, 20, 0.40);
+  --color-attention-subtle: #FAF0DF;
+  --color-danger-fg: #9B2C4E;
+  --color-danger-muted: rgba(155, 44, 78, 0.40);
+  --color-danger-subtle: #FBEAF0;
+  --color-primer-shadow-inset: inset 0 1px 0 rgba(203, 195, 227, 0.20);
+  --color-scale-gray-1: #EDE8FA;
+  --color-scale-blue-1: #E3E4F8;
+  --color-social-reaction-bg-hover: var(--color-scale-gray-1);
+  --color-social-reaction-bg-reacted-hover: var(--color-scale-blue-1);
+}
+
+main .pagination-loader-container {
+  background-image: url(https://github.com/images/modules/pulls/progressive-disclosure-line.svg);
+}
+
+main .gsc-loading-image {
+  background-image: url(https://github.githubassets.com/images/mona-loading-default.gif);
+}

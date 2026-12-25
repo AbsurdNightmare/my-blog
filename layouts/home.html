@@ -1,21 +1,28 @@
 {{ define "content" }}
+{{- $featured := (where site.RegularPages "Params.featured" true).ByDate.Reverse -}}
 <article class="book-article home-article">
   <header class="home-hero">
-    <h1>{{ .Site.Params.info }}</h1>
+    <h1>
+      {{- /* 按语义切成两个片段，换行落在逗号之后；文字完全来自 params.info */ -}}
+      {{- $info := .Site.Params.info -}}
+      {{- $segs := split $info "，" -}}
+      {{- range $i, $s := $segs -}}
+        <span class="hero-seg">{{ $s }}{{ if lt $i (sub (len $segs) 1) }}，{{ end }}</span>
+      {{- end -}}
+    </h1>
     <p class="home-links">
       <a href="{{ "about/" | relURL }}">关于我</a>
     </p>
   </header>
 
-  {{ $featured := where site.Pages "Params.featured" true }}
   {{ with $featured }}
-  <section class="home-section">
-    <h2 class="home-h">推荐阅读 <span class="mono-en">featured</span></h2>
+  <section class="home-section home-featured" aria-labelledby="home-featured-h">
+    <h2 class="home-h" id="home-featured-h">推荐阅读</h2>
     <div class="featured-list">
       {{ range . }}
-      <a class="featured-card" href="{{ .RelPermalink }}">
-        <p class="featured-meta">{{ .Date.Format "2006-01-02" }}{{ with .Section }} · {{ . }}{{ end }}</p>
-        <h3>{{ .Title }}</h3>
+      <a class="featured-lead" href="{{ .RelPermalink }}">
+        <p class="featured-meta">{{ .Date.Format "2006-01-02" }}{{ with .Section }} · {{ if eq . "art" }}经验之谈{{ else if eq . "blog" }}技术文章{{ else }}{{ . }}{{ end }}{{ end }}</p>
+        <h3 class="featured-title">{{ .Title }}</h3>
         {{ with .Params.summary }}<p class="featured-summary">{{ . }}</p>{{ end }}
       </a>
       {{ end }}
@@ -23,12 +30,14 @@
   </section>
   {{ end }}
 
-  {{ $recent := where site.RegularPages "Type" "in" site.Params.mainSections }}
-  <section class="home-section">
-    <h2 class="home-h">最近文章 <span class="mono-en">recent</span></h2>
+  {{- $recent := where site.RegularPages "Type" "in" site.Params.mainSections -}}
+  {{- $recent = complement $featured $recent -}}
+  {{- $recent = first 12 $recent.ByDate.Reverse -}}
+  <section class="home-section" aria-labelledby="home-recent-h">
+    <h2 class="home-h" id="home-recent-h">最近文章</h2>
     {{ if $recent }}
     <ul class="post-list">
-      {{ range first 12 $recent }}
+      {{ range $recent }}
       <li class="post-item">
         <time class="post-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
         <div class="post-body">

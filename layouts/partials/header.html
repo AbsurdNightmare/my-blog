@@ -1,6 +1,9 @@
 <aside class="book-menu" id="book-menu">
   <nav class="book-menu-content" aria-label="站内导航">
-    <a class="book-brand" href="{{ .Site.Home.RelPermalink }}">{{ .Site.Title }}</a>
+    <div class="book-menu-top">
+      <a class="book-brand" href="{{ .Site.Home.RelPermalink }}">{{ .Site.Title }}</a>
+      <label for="nav-toggle" class="book-menu-close" role="button" tabindex="0" aria-label="关闭菜单">×</label>
+    </div>
     <div class="book-tagline">
       <img class="tagline-avatar" src="{{ "images/avatar-256.jpg" | relURL }}" alt="" width="38" height="38" decoding="async">
       {{- with .Site.Params.tagline }}
@@ -9,17 +12,32 @@
     </div>
     <hr>
     <div class="book-nav">
-      <ul>
-        {{- range .Site.Menus.main }}
-        {{- $active := strings.HasPrefix $.RelPermalink (.URL | relLangURL) }}
-        <li><a href="{{ .URL | relLangURL }}"{{ if $active }} class="active"{{ end }}>{{ .Name }}</a></li>
+      {{- /* 菜单按权重分三组：文章（blog/art）、索引（标签/归档/搜索）、我（留言板/关于） */ -}}
+      {{- $groups := slice (slice 1 2) (slice 3 5) (slice 6 9) }}
+      {{- range $groups }}
+        {{- $lo := index . 0 }}{{ $hi := index . 1 }}
+        {{- $items := where site.Menus.main "Weight" "ge" $lo }}
+        {{- $items = where $items "Weight" "le" $hi }}
+        {{- with $items }}
+        <ul class="nav-group">
+          {{- range . }}
+          {{- $active := strings.HasPrefix $.RelPermalink (.URL | relLangURL) }}
+          {{- $parts := split .Name " | " }}
+          {{- $cn := index $parts 0 }}
+          {{- $en := "" }}{{ if gt (len $parts) 1 }}{{ $en = index $parts 1 }}{{ end }}
+          <li>
+            <a href="{{ .URL | relLangURL }}"{{ if $active }} class="active" aria-current="page"{{ end }}>
+              <span class="nav-cn">{{ $cn }}</span>{{ with $en }}<span class="nav-en" aria-hidden="true">{{ . }}</span>{{ end }}
+            </a>
+          </li>
+          {{- end }}
+        </ul>
         {{- end }}
-      </ul>
+      {{- end }}
     </div>
-    <hr>
     <div class="book-nav book-nav-sub">
       <ul>
-        <li><a href="{{ "index.xml" | relLangURL }}">订阅 | RSS</a></li>
+        <li><a href="{{ "index.xml" | relLangURL }}"><span class="nav-cn">订阅</span><span class="nav-en" aria-hidden="true">RSS</span></a></li>
       </ul>
     </div>
     <div class="book-menu-footer">

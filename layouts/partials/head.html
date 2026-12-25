@@ -21,10 +21,7 @@
   {{ $styles := resources.Get "scss/book.scss" | toCSS (dict "targetPath" "css/book.css" "outputStyle" "compressed") | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}" crossorigin="anonymous">
 
-  {{ $highlight := resources.Get "scss/highlight/github-dark.min.css" | minify | fingerprint }}
-  <link rel="stylesheet" href="{{ $highlight.RelPermalink }}" />
-  {{ $highlightjs := resources.Get "js/highlight.min.js" | minify | fingerprint }}
-  <script src="{{ $highlightjs.RelPermalink }}" defer></script>
+  {{- /* 代码高亮改由 book.scss 内的 .chroma 规则（紫/玫红/琥珀/蓝），不再加载 github-dark.min.css */ -}}
 
   {{- if .Site.Params.options.showDarkMode }}
   {{ $darkModeInit := resources.Get "js/darkmode-init.js" | js.Build | minify }}

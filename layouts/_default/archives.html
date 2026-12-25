@@ -2,19 +2,22 @@
 <article class="book-article list-article">
   <header class="article-head">
     <h1>{{ .Title }}</h1>
+    {{- $pages := where site.RegularPages "Type" "in" site.Params.mainSections }}
+    {{- if $pages }}<p class="list-count">共 {{ len $pages }} 篇</p>{{ end }}
   </header>
-  {{ $pages := where site.RegularPages "Type" "in" site.Params.mainSections }}
   {{ if $pages }}
   {{ range $pages.GroupByDate "2006" }}
-  <h2 class="archive-year">{{ .Key }}<span class="archive-count">{{ len .Pages }} 篇</span></h2>
-  <ul class="post-list">
-    {{ range .Pages }}
-    <li class="post-item">
-      <time class="post-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "01-02" }}</time>
-      <div class="post-body"><a class="post-title" href="{{ .RelPermalink }}">{{ .Title }}</a></div>
-    </li>
-    {{ end }}
-  </ul>
+  <section class="year-group">
+    <h2 class="year-heading"><span class="year-num">{{ .Key }}</span><span class="year-rule" aria-hidden="true"></span><span class="year-count">{{ len .Pages }} 篇</span></h2>
+    <ul class="post-list">
+      {{ range .Pages }}
+      <li class="post-item archive-item">
+        <time class="post-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "01-02" }}</time>
+        <div class="post-body"><a class="post-title" href="{{ .RelPermalink }}">{{ .Title }}</a></div>
+      </li>
+      {{ end }}
+    </ul>
+  </section>
   {{ end }}
   {{ else }}
   <p class="empty-hint">还没有文章。</p>
