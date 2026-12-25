@@ -12,7 +12,7 @@
     </div>
     <hr>
     <div class="book-nav">
-      {{- /* 菜单按权重分三组：文章（blog/art）、索引（标签/归档/搜索）、我（留言板/关于） */ -}}
+      {{- /* 菜单按权重分三组：文章（blog/rants）、索引（标签/归档/搜索）、我（最近在忙/留言板/关于） */ -}}
       {{- $groups := slice (slice 1 2) (slice 3 5) (slice 6 9) }}
       {{- range $groups }}
         {{- $lo := index . 0 }}{{ $hi := index . 1 }}

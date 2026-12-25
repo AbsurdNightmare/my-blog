@@ -2,8 +2,8 @@
 {{ $pages := .pages }}
 <article class="book-article{{ if eq $page.Section "about" }} about-article{{ end }}">
   <header class="article-head">
-    {{- if or (eq $page.Section "art") (eq $page.Section "blog") }}
-    <a class="article-kicker" href="{{ $page.CurrentSection.RelPermalink }}"><span class="arrow" aria-hidden="true">←</span>{{ if eq $page.Section "art" }}废话连篇{{ else }}技术文章{{ end }}</a>
+    {{- if or (eq $page.Section "rants") (eq $page.Section "blog") }}
+    <a class="article-kicker" href="{{ $page.CurrentSection.RelPermalink }}"><span class="arrow" aria-hidden="true">←</span>{{ if eq $page.Section "rants" }}废话连篇{{ else }}技术文章{{ end }}</a>
     {{- end }}
     <h1>{{ $page.Title }}</h1>
     {{ partial "blog/meta.html" $page }}
@@ -39,7 +39,7 @@
   </nav>
   {{ end }}
 
-  {{- if or (eq $page.Section "art") (eq $page.Section "blog") }}
+  {{- if or (eq $page.Section "rants") (eq $page.Section "blog") }}
   <p class="article-signoff">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
     <span>读完了，休息一下吧</span>

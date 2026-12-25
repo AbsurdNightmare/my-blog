@@ -1,3 +1,5 @@
+{{- $tags := .GetTerms "tags" -}}
+{{- if or (not .Date.IsZero) (gt .WordCount 0) (gt .ReadingTime 0) $tags -}}
 <p class="article-meta">
   {{- if not .Date.IsZero }}
   <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
@@ -7,13 +9,14 @@
   <span>{{ i18n "word_count" .WordCount }}</span>
   <span class="sep">·</span>
   {{- end }}
+  {{- if gt .ReadingTime 0 }}
   <span>{{ i18n "reading_time" .ReadingTime }}</span>
-  {{- if .Site.Params.options.showMetaTags }}
-  {{- with .GetTerms "tags" }}
-  <span class="sep">·</span>
-  {{- range . }}
+  {{- end }}
+  {{- if and .Site.Params.options.showMetaTags $tags }}
+  {{- if or (not .Date.IsZero) (gt .WordCount 0) (gt .ReadingTime 0) }}<span class="sep">·</span>{{ end }}
+  {{- range $tags }}
   <a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>
   {{- end }}
   {{- end }}
-  {{- end }}
 </p>
+{{- end -}}

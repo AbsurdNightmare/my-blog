@@ -41,8 +41,8 @@ hugo new content blog/我的文章标题.md
 文件名建议用英文小写加连字符，它同时也是网址的一部分。比如
 `content/blog/go-slice-tricks.md` 的地址就是 `/blog/go-slice-tricks/`。
 
-> 「废话连篇」栏目的文章把 `blog` 换成 `art`：
-> `hugo new content art/某个下午.md`
+> 「废话连篇」栏目的文章把 `blog` 换成 `rants`：
+> `hugo new content rants/某个下午.md`
 
 ### 2. 编辑 front matter
 
@@ -163,6 +163,7 @@ content/blog/我的文章/
 | 想改什么 | 改哪里 |
 | --- | --- |
 | 首页导语 | `params.info`（站点名与头像在左侧栏） |
+| 「最近在忙」内容 | 修改 `content/now/index.md`，像写普通页面一样写近况 |
 | 站点描述（SEO） | `params.description` |
 | 侧栏头像 | 替换 `static/images/avatar-256.jpg`（建议正方形） |
 | 浏览器标签页图标 | 替换 `static/images/favicon-32.png`，或改 `params.favicon` |
@@ -182,8 +183,9 @@ content/blog/我的文章/
 blog/
 ├── hugo.toml              # 站点配置（标题、菜单、头像、分页……都在这）
 ├── content/               # 所有内容，你平时只需要动这里
-│   ├── blog/              # 「博客」栏目
-│   ├── art/               # 「废话连篇」栏目
+│   ├── blog/              # 「技术文章」栏目
+│   ├── rants/             # 「废话连篇」栏目（地址为 /rants/）
+│   ├── now/               # 「最近在忙」页面（地址为 /now/）
 │   ├── about.md           # 「关于」页
 │   ├── archives.md        # 「归档」页
 │   └── tags/_index.md     # 「标签」页
@@ -223,7 +225,7 @@ blog/
 **别直接改 `themes/hugo-theme-ladder/` 里的文件。** 它是 git submodule，
 主题更新时你的修改会被覆盖。要改就在根目录的 `layouts/` 下建同名文件。
 
-**文章必须放在 `content/blog/` 或 `content/art/` 下。** 主题的模板是按这两个栏目
+**文章必须放在 `content/blog/` 或 `content/rants/` 下。** 主题的模板是按这两个栏目
 写死的，放到别的地方（比如 `content/posts/`）不会显示在列表里。
 
 **语言代码要保持 `zh`。** `hugo.toml` 里的 `defaultContentLanguage` 必须和

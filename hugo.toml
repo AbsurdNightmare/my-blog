@@ -22,7 +22,7 @@ enableRobotsTXT = true
   info = '欢迎来到我的博客，随便翻翻，希望对你的学习或生活有点帮助。'
   avatarURL = 'images/avatar-256.jpg'
   favicon = 'images/favicon-32.png'
-  mainSections = ['blog', 'art']
+  mainSections = ['blog', 'rants']
   tagline = ['来都来了', '休息一下吧']
 
   darkModeTheme = 'data-dark-mode'
@@ -65,9 +65,9 @@ enableRobotsTXT = true
     url = '/blog/'
     weight = 1
   [[menu.main]]
-    identifier = 'art'
+    identifier = 'rants'
     name = '废话连篇 | rants'
-    url = '/art/'
+    url = '/rants/'
     weight = 2
   [[menu.main]]
     identifier = 'tags'
@@ -85,12 +85,17 @@ enableRobotsTXT = true
     url = '/search/'
     weight = 5
   [[menu.main]]
+    identifier = 'now'
+    name = '最近在忙 | now'
+    url = '/now/'
+    weight = 6
+  [[menu.main]]
     identifier = 'guestbook'
     name = '留言板 | guestbook'
     url = '/guestbook/'
-    weight = 6
+    weight = 7
   [[menu.main]]
     identifier = 'about'
     name = '关于 | about'
     url = '/about/'
-    weight = 7
+    weight = 8

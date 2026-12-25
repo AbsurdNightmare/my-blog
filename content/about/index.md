@@ -13,7 +13,7 @@ title = 'About'
 如果你想快速了解本博客的内容，下面是一些代表性文章：
 
 - [AI 编程工具用了一圈——钱包还是投给了 Codex]({{< relref "/blog/codex_wallet.md" >}})：自费试用一圈之后，为什么最后留下了看得见过程的那个
-- [大睡理论——前程无奈的自嘲]({{< relref "/art/big_sleep_theory.md" >}})：AI 时代卷不动之后的自洽活法
+- [大睡理论——前程无奈的自嘲]({{< relref "/rants/big_sleep_theory.md" >}})：AI 时代卷不动之后的自洽活法
 
 ## 联系方式
 
